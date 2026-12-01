@@ -22,6 +22,9 @@
     nav.bg-primary a.nav-tool-contour:hover, nav.bg-primary a.nav-tool-contour:focus-visible, nav.bg-primary a.nav-tool-contour.active { background: color-mix(in srgb, var(--tblr-primary-fg) 18%, transparent); color: var(--tblr-primary-fg) !important; }
 </style>
 <nav x-data="{ open: false }" class="shadow bg-primary text-white border-b border-gray-100">
+    @if(\App\Support\Saison::noelActif())
+        @include('layouts.noel._flocons-nav')
+    @endif
     <!-- Primary Navigation Menu -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div class="flex justify-between h-16">

@@ -36,6 +36,8 @@ class ThemeSaisonTest extends TestCase
         $this->assertStringContainsString('class="noel-guirlande"', $html);
         $this->assertStringContainsString('id="noelNeige"', $html);
         $this->assertStringContainsString('Sapin de Noël en pixels', $html);
+        $this->assertStringContainsString('class="noel-flocons-nav"', $html, 'flocons dans la barre de navigation');
+        $this->assertStringNotContainsString('noel-flocons-nav', $this->html($user, '2026-11-30'));
 
         $this->assertMatchesRegularExpression('/<html[^>]*data-noel=/', $this->html($user, '2027-01-06'), 'jusqu\'au 6 janvier');
         $this->assertDoesNotMatchRegularExpression('/<html[^>]*data-noel=/', $this->html($user, '2027-01-07'));
