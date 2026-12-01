@@ -44,6 +44,7 @@ class AventTest extends TestCase
         $this->actingAs($this->user)->get('/avent')->assertOk()->assertSee("Le calendrier de l'avent du Floppy Bord", false)
             ->assertSee('id="avRetour"', false)
             ->assertDontSee("Fil d'Ariane", false)
+            ->assertSee('<canvas id="avLampes">', false) // guirlande lumineuse en pixel art
             ->assertDontSee('av-legende', false); // pas de légende des catégories : elle dévoilerait le contenu des cases
     }
 

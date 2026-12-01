@@ -18,16 +18,9 @@
         .av-prog-barre { height: 8px; border-radius: 99px; background: color-mix(in srgb, var(--tblr-primary-fg, #fff) 28%, transparent); overflow: hidden; }
         .av-prog-barre i { display: block; height: 100%; border-radius: 99px; background: var(--tblr-primary-fg, #fff); transition: width .4s; }
 
-        .av-lampes { position: relative; height: 26px; margin-top: -1px; }
-        .av-lampes::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 2px; background: var(--c-text); opacity: .22; }
-        .av-lampes div { display: flex; justify-content: space-around; padding: 0 12px; }
-        .av-lampe { display: flex; flex-direction: column; align-items: center; }
-        .av-lampe::before { content: ""; width: 6px; height: 5px; background: #8a94a3; border-radius: 1px; }
-        .av-lampe b { width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; animation: av-scintille 2.6s ease-in-out infinite; }
-        @keyframes av-scintille { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
-        /* Même écartement que sur ordinateur (~ 48 px entre deux ampoules) : moins d'ampoules sur les écrans étroits. */
-        @media (max-width: 900px) { .av-lampe:nth-child(n+15) { display: none; } }
-        @media (max-width: 600px) { .av-lampe:nth-child(n+9) { display: none; } }
+        /* Guirlande lumineuse en pixel art (même style que la guirlande de la barre) : dessinée dans un <canvas>. */
+        .av-lampes { position: relative; height: 40px; margin-top: -1px; }
+        .av-lampes canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
 
         .av-corps { padding: 14px 28px 28px; display: flex; flex-direction: column; gap: 16px; }
         .av-pastille { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
@@ -76,15 +69,14 @@
         .av-toast[hidden] { display: none; }
 
         @media (prefers-reduced-motion: reduce) {
-            .av-lampe b, .av-cadeau { animation: none; }
+            .av-cadeau { animation: none; }
             .av-case { transition: none; }
         }
-        html[data-noel="fixe"] .av-lampe b, html[data-noel="fixe"] .av-cadeau { animation: none; }
+        html[data-noel="fixe"] .av-cadeau { animation: none; }
     </style>
 
     @php
         $flocon = '<path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10M9.5 3.5 12 6l2.5-2.5M9.5 20.5 12 18l2.5 2.5"/>';
-        $couleursLampes = ['#d63939', '#f59f00', '#2fb344', '#4299e1', '#ae3ec9'];
     @endphp
 
     <div class="av">
@@ -113,13 +105,7 @@
                 </div>
             </header>
 
-            <div class="av-lampes" aria-hidden="true">
-                <div>
-                    @for($i = 0; $i < 22; $i++)
-                        <span class="av-lampe"><b style="background: {{ $couleursLampes[$i % 5] }}; box-shadow: 0 0 8px {{ $couleursLampes[$i % 5] }}; animation-delay: {{ number_format(($i * .37) - floor($i * .37 / 2.6) * 2.6, 2) }}s;"></b></span>
-                    @endfor
-                </div>
-            </div>
+            <div class="av-lampes" aria-hidden="true"><canvas id="avLampes"></canvas></div>
 
             <div class="av-corps">
                 <div class="av-grille" id="avGrille">
@@ -183,8 +169,103 @@
     <template id="avModeleOuverte">@include('avent._case-ouverte', ['jour' => '__JOUR__', 'categorie' => '__CAT__', 'titre' => '__TITRE__', 'couleur' => '__COULEUR__'])</template>
 
     <script>
+    // Guirlande lumineuse en pixel art sous le bandeau : un fil vert qui ondule et des ampoules colorées (~ 48 px d'écart
+    // quelle que soit la largeur). Les ampoules scintillent (~15 images/s) sauf en habillage « sans les animations »,
+    // si le système demande moins d'animations ou si l'onglet est caché.
     (function () {
-        const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+        const toile = document.getElementById('avLampes');
+        if (!toile) return;
+        const P = 4, HAUT = 40, ECART = 52, CREUX = 10;
+        const COULEURS = ['#ff6b6b', '#ffd43b', '#69db7c', '#74c0fc', '#f783ac', '#ffa94d'];
+        const moinsAnimer = window.matchMedia('(prefers-reduced-motion: reduce)');
+        let fil = null, ampoules = [], echelle = 1, boucle = null, precedent = 0;
+
+        const rgb = hex => { const n = parseInt(hex.slice(1), 16); return [n >> 16 & 255, n >> 8 & 255, n & 255]; };
+        const melange = (hex, cible, f) => { const c = rgb(hex); return `rgb(${c.map(v => Math.round(v + (cible - v) * f)).join(',')})`; };
+        const rgba = (hex, a) => `rgba(${rgb(hex).join(',')},${a.toFixed(3)})`;
+
+        function preparer() {
+            const W = toile.clientWidth;
+            if (!W) return;
+            const n = Math.max(3, Math.round(W / ECART)), pas = W / n;
+            const y = x => { const t = ((x % pas) + pas) % pas / pas; return 2 + CREUX * 4 * t * (1 - t); };   // ampoules au creux de chaque feston
+
+            // Fil : une cellule par colonne, avec les marches comblées pour qu'il reste continu.
+            const dessin = document.createElement('canvas');
+            dessin.width = Math.ceil(W); dessin.height = HAUT;
+            const ctx = dessin.getContext('2d');
+            let avant = null;
+            for (let gx = 0; gx * P < W; gx++) {
+                const gy = Math.round(y(gx * P + P / 2) / P);
+                const de = avant === null ? gy : Math.min(gy, avant), a = avant === null ? gy : Math.max(gy, avant);
+                ctx.fillStyle = '#1b5e2b';
+                ctx.fillRect(gx * P, de * P, P, (a - de + 1) * P);
+                avant = gy;
+            }
+            fil = dessin;
+            ampoules = Array.from({ length: n }, (_, i) => {
+                const x = Math.round((i + .5) * pas / P) * P;
+                return { gx: x / P - 1, gy: Math.round(y(x) / P), c: COULEURS[i % COULEURS.length], phase: i * 1.7, vitesse: 1 + (i * 37 % 10) / 10 };
+            });
+            echelle = window.devicePixelRatio || 1;
+            toile.width = Math.round(W * echelle); toile.height = Math.round(HAUT * echelle);
+        }
+
+        const anime = () => document.documentElement.getAttribute('data-noel') !== 'fixe' && !moinsAnimer.matches && !document.hidden;
+
+        function image(temps) {
+            if (!fil) return;
+            const ctx = toile.getContext('2d');
+            ctx.setTransform(1, 0, 0, 1, 0, 0);
+            ctx.clearRect(0, 0, toile.width, toile.height);
+            ctx.imageSmoothingEnabled = false;
+            ctx.drawImage(fil, 0, 0, fil.width * echelle, fil.height * echelle);
+            ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+            const bouge = anime();
+            for (const a of ampoules) {
+                const k = bouge ? .5 + .5 * Math.sin(temps / 1000 * a.vitesse * 1.6 + a.phase) : .85;
+                const cx = (a.gx + 1.5) * P, cy = (a.gy + 3) * P;
+                const halo = ctx.createRadialGradient(cx, cy, 0, cx, cy, 14);
+                halo.addColorStop(0, rgba(a.c, .5 * k)); halo.addColorStop(1, rgba(a.c, 0));
+                ctx.fillStyle = halo; ctx.fillRect(cx - 14, cy - 14, 28, 28);
+                // Douille grise, puis le verre : reflet en haut à gauche, ombre à droite.
+                const cellules = [['SSS', '#5c636a'], ['LBB'], ['BBD'], ['BBD'], ['.D.']];
+                cellules.forEach(([ligne], j) => [...ligne].forEach((c, i) => {
+                    if (c === '.') return;
+                    ctx.globalAlpha = c === 'S' ? 1 : .6 + .4 * k;
+                    ctx.fillStyle = c === 'S' ? (i === 2 ? '#495057' : '#868e96') : c === 'L' ? melange(a.c, 255, .5) : c === 'D' ? melange(a.c, 0, .28) : a.c;
+                    ctx.fillRect((a.gx + i) * P, (a.gy + j) * P, P, P);
+                }));
+                ctx.globalAlpha = 1;
+            }
+        }
+
+        function tourner(t) {
+            boucle = requestAnimationFrame(tourner);
+            if (t - precedent < 66) return;
+            precedent = t;
+            image(t);
+        }
+        function maj() {
+            if (!fil) preparer();
+            if (anime() && fil) { if (!boucle) boucle = requestAnimationFrame(tourner); return; }
+            if (boucle) cancelAnimationFrame(boucle);
+            boucle = null;
+            image(performance.now());
+        }
+
+        let attente;
+        window.addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(() => { fil = null; maj(); }, 150); });
+        document.addEventListener('visibilitychange', maj);
+        moinsAnimer.addEventListener?.('change', maj);
+        new MutationObserver(maj).observe(document.documentElement, { attributes: true, attributeFilter: ['data-noel'] });
+        maj();
+    })();
+    </script>
+
+    <script>
+    (function () {
+        const csrf =document.querySelector('meta[name="csrf-token"]')?.content || '';
         const grille = document.getElementById('avGrille');
         const modaleEl = document.getElementById('avModale');
         const toast = document.getElementById('avToast');
