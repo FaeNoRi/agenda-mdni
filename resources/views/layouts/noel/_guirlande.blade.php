@@ -5,7 +5,7 @@
 
     Tout est dessiné dans un seul <canvas> à la largeur de la page (réglages choisis sur la planche d'essais, variante A) :
     le tirage est fixe (même graine), donc la guirlande est identique à chaque chargement pour une même largeur d'écran.
-    Animation des LED à ~15 images/s, en pause si l'onglet est caché ou si le système demande moins d'animations.
+    Animation (boules qui se balancent, LED qui scintillent) à ~25 images/s, en pause si l'onglet est caché ou si le système demande moins d'animations.
 --}}
 @php
     $guirlande = [
@@ -40,7 +40,7 @@
     const LEDS = ['#ff8787', '#ffd43b', '#74c0fc', '#f783ac', '#ffa94d', '#fff3bf'];
     const BORD = 20, HAUT = 96;   // BORD : position du bas de la barre dans la toile
     const moinsAnimer = window.matchMedia('(prefers-reduced-motion: reduce)');
-    let base = null, leds = [], echelle = 1, boucle = null, precedent = 0;
+    let base = null, leds = [], pendules = [], echelle = 1, boucle = null, precedent = 0;
 
     function hasard(graine) {
         let s = graine >>> 0;
@@ -115,20 +115,27 @@
         const dessin = document.createElement('canvas');
         dessin.width = Math.ceil(W); dessin.height = HAUT;
         const ctx = dessin.getContext('2d');
-        // Les boules d'abord : leur fil part de l'intérieur de la branche.
-        for (const b of boules) {
+        // Chaque boule (fil, attache, boule) est un petit dessin à part, qui se balance autour du haut de son fil.
+        // Les boules sont dessinées sous la branche : leur fil part de l'intérieur de la guirlande.
+        pendules = boules.map((b, i) => {
             const bx = Math.round(b.x / p), haut = Math.round(b.y / p), fil = Math.round(b.fil / p), rc = Math.max(2, Math.round(b.rayon / p));
-            ctx.fillStyle = '#adb5bd'; ctx.fillRect(bx * p, haut * p, p, fil * p);
-            ctx.fillStyle = '#c9a227'; ctx.fillRect((bx - 1) * p, (haut + fil) * p, 3 * p, p);
-            const cy = haut + fil + 1 + rc;
+            const sprite = document.createElement('canvas');
+            sprite.width = (2 * rc + 1) * p; sprite.height = (fil + 2 * rc + 2) * p;
+            const s = sprite.getContext('2d');
+            s.fillStyle = '#adb5bd'; s.fillRect(rc * p, 0, p, fil * p);
+            s.fillStyle = '#c9a227'; s.fillRect((rc - 1) * p, fil * p, 3 * p, p);
+            const cy = fil + 1 + rc;
             for (let gx = -rc; gx <= rc; gx++) for (let gy = -rc; gy <= rc; gy++) {
                 if (Math.hypot(gx, gy) > rc + .3) continue;
-                ctx.fillStyle = gx + gy > rc * .7 ? ombre(b.couleur) : b.couleur;
-                ctx.fillRect((bx + gx) * p, (cy + gy) * p, p, p);
+                s.fillStyle = gx + gy > rc * .7 ? ombre(b.couleur) : b.couleur;
+                s.fillRect((rc + gx) * p, (cy + gy) * p, p, p);
             }
-            ctx.fillStyle = 'rgba(255,255,255,.85)';
-            ctx.fillRect((bx - Math.ceil(rc / 2)) * p, (cy - Math.ceil(rc / 2)) * p, p, p);
-        }
+            s.fillStyle = 'rgba(255,255,255,.85)';
+            s.fillRect((rc - Math.ceil(rc / 2)) * p, (cy - Math.ceil(rc / 2)) * p, p, p);
+            // Amplitude, rythme et départ différents d'une boule à l'autre (les plus longues balancent plus lentement).
+            return { sprite, x: bx * p + p / 2, y: haut * p, ox: rc * p + p / 2,
+                     amplitude: (6 + (i * 7) % 5) * Math.PI / 180, periode: 2.4 + fil * p / 40 + (i % 3) * .3, phase: i * 2.1 };
+        });
         for (const [k, c] of cellules) { const [gx, gy] = k.split(',').map(Number); ctx.fillStyle = c; ctx.fillRect(gx * p, gy * p, p, p); }
         // Nœuds rouges aux points d'attache.
         const motif = ['.RR...RR.', 'RRRR.RRRR', 'RDRRKRRDR', '.RR.K.RR.', '...R.R...', '..R...R..', '.D.....D.'];
@@ -158,22 +165,33 @@
         const ctx = toile.getContext('2d');
         ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.clearRect(0, 0, toile.width, toile.height);
+        const eclat = R.eclat / 10, bouge = anime(), p = R.pixel, s = temps / 1000;
+        ctx.imageSmoothingEnabled = false;
+        for (const b of pendules) {
+            ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+            ctx.translate(b.x, b.y);
+            if (bouge) ctx.rotate(b.amplitude * Math.sin(s * 2 * Math.PI / b.periode + b.phase));
+            ctx.drawImage(b.sprite, -b.ox, 0);
+        }
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
         ctx.drawImage(base, 0, 0);
         ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
-        const eclat = R.eclat / 10, bouge = anime(), p = R.pixel;
         for (const l of leds) {
-            const k = bouge ? .45 + .55 * (.5 + .5 * Math.sin(temps / 1000 * l.vitesse * 2 + l.phase)) : .8;
-            const halo = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 4 + 6 * eclat);
-            halo.addColorStop(0, rgba(l.c, .55 * eclat * k)); halo.addColorStop(1, rgba(l.c, 0));
-            ctx.fillStyle = halo; ctx.fillRect(l.x - 12, l.y - 12, 24, 24);
-            ctx.fillStyle = rgba(l.c, .55 + .45 * k);
+            // Scintillement marqué : la LED passe de presque éteinte à pleine lumière, avec un éclat blanc au plus fort.
+            const k = bouge ? Math.pow(.5 + .5 * Math.sin(s * l.vitesse * 2 + l.phase), 1.6) : .8;
+            const rayon = 6 + 10 * eclat;
+            const halo = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, rayon);
+            halo.addColorStop(0, rgba(l.c, Math.min(1, 1.3 * eclat * k))); halo.addColorStop(1, rgba(l.c, 0));
+            ctx.fillStyle = halo; ctx.fillRect(l.x - rayon, l.y - rayon, rayon * 2, rayon * 2);
+            ctx.fillStyle = rgba(l.c, .3 + .7 * k);
             ctx.fillRect(l.x - p / 2, l.y - p / 2, p, p);
+            if (k > .6) { ctx.fillStyle = `rgba(255,255,255,${((k - .6) * 2).toFixed(3)})`; ctx.fillRect(l.x - p / 2, l.y - p / 2, p, p); }
         }
     }
 
     function tourner(t) {
         boucle = requestAnimationFrame(tourner);
-        if (t - precedent < 66) return;   // ~15 images par seconde
+        if (t - precedent < 40) return;   // ~25 images par seconde (boules qui se balancent)
         precedent = t;
         image(t);
     }
