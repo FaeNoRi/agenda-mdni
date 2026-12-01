@@ -36,7 +36,7 @@
     const html = document.documentElement;
     const R = JSON.parse(toile.dataset.reglages);
     const VERTS = ['#8ce99a', '#51cf66', '#2f9e44', '#237a35', '#165c26'];
-    const BOULES = ['#e03131', '#fab005', '#f1f3f5', '#1c7ed6', '#ae3ec9'];
+    const BOULES = ['#e03131', '#fab005', '#e64980', '#1c7ed6', '#ae3ec9'];   // pas de blanc : invisible sur le thème clair
     const LEDS = ['#ff8787', '#ffd43b', '#74c0fc', '#f783ac', '#ffa94d', '#fff3bf'];
     const BORD = 20, HAUT = 96;   // BORD : position du bas de la barre dans la toile
     const moinsAnimer = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -71,10 +71,10 @@
             touffes.push({ x, y: y(x) + (H() - .5) * R.epaisseur * .18, r: R.epaisseur / 2 * (.8 + H() * .45) });
             H();   // tirage inutilisé, gardé pour reproduire exactement le tirage n° 402 de la planche d'essais
         }
-        // Boules : 0 à 3 par feston, à des places, longueurs de fil, tailles et couleurs différentes.
+        // Boules : 2 à 4 par feston, à des places, longueurs de fil, tailles et couleurs différentes.
         const boules = [];
         for (let i = 0; i < n; i++) {
-            const nb = [1, 2, 1, 3, 2, 1, 2, 0][Math.floor(H() * 8)];
+            const nb = [2, 3, 2, 3, 4, 2, 3, 3][Math.floor(H() * 8)];   // 2 à 4 boules par feston, partout
             const places = [];
             for (let k = 0; k < nb; k++) {
                 let t, essais = 0;
