@@ -43,7 +43,8 @@ class AventTest extends TestCase
         $this->le('2026-12-01');
         $this->actingAs($this->user)->get('/avent')->assertOk()->assertSee("Le calendrier de l'avent du Floppy Bord", false)
             ->assertSee('id="avRetour"', false)
-            ->assertDontSee("Fil d'Ariane", false);
+            ->assertDontSee("Fil d'Ariane", false)
+            ->assertDontSee('av-legende', false); // pas de légende des catégories : elle dévoilerait le contenu des cases
     }
 
     public function test_un_invite_est_redirige(): void

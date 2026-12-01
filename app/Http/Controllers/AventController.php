@@ -58,7 +58,6 @@ class AventController extends Controller
             'nbOuvertes' => count(array_filter($ouverts, fn ($j) => $j <= $dernier)),
             'dernier' => $dernier,
             'annee' => Saison::annee(),
-            'couleurs' => self::COULEURS,
         ]);
     }
 

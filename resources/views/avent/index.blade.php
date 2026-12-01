@@ -1,6 +1,6 @@
 {{--
     Calendrier de l'avent (décembre). Les cases s'ouvrent du 1er au 24 ; le contenu arrive à l'ouverture
-    (POST /avent/{jour}/ouvrir), jamais avant son jour. Variables : $cases, $nbOuvertes, $dernier, $annee, $couleurs.
+    (POST /avent/{jour}/ouvrir), jamais avant son jour. Variables : $cases, $nbOuvertes, $dernier, $annee.
 --}}
 <x-app-layout>
     <style>
@@ -30,9 +30,7 @@
         @media (max-width: 600px) { .av-lampe:nth-child(n+9) { display: none; } }
 
         .av-corps { padding: 14px 28px 28px; display: flex; flex-direction: column; gap: 16px; }
-        .av-legende { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--c-muted); }
-        .av-legende span { display: inline-flex; align-items: center; gap: 6px; }
-        .av-legende i, .av-pastille { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
+        .av-pastille { width: 9px; height: 9px; border-radius: 50%; display: inline-block; flex: none; }
         .av-grille { display: grid; grid-template-columns: repeat(auto-fill, minmax(140px, 1fr)); gap: 12px; }
 
         .av-case { position: relative; overflow: hidden; min-height: 122px; padding: 12px; border-radius: 10px; font-family: inherit; text-align: left;
@@ -124,12 +122,6 @@
             </div>
 
             <div class="av-corps">
-                <div class="av-legende">
-                    @foreach($couleurs as $categorie => $couleur)
-                        <span><i style="background: {{ $couleur }};"></i>{{ $categorie === 'Bilan' ? "Bilan de l'année" : $categorie }}</span>
-                    @endforeach
-                </div>
-
                 <div class="av-grille" id="avGrille">
                     @foreach($cases as $c)
                         <button type="button" class="av-case av-case--{{ $c['etat'] }} {{ $c['estAujourdhui'] ? 'av-aujourdhui' : '' }}"
