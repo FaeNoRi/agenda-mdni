@@ -4,7 +4,7 @@
 --}}
 <x-app-layout>
     <style>
-        .av { max-width: 1080px; margin: 0 auto; padding: 2.75rem 1rem 2.5rem; }
+        .av { max-width: 1080px; margin: 0 auto; padding: 2.75rem 1rem 1rem; }
         .av-ariane { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; font-size: 14px; color: var(--c-muted); }
         .av-ariane a { color: var(--tblr-primary); font-weight: 600; text-decoration: none; }
         html[data-bs-theme="dark"] .av-ariane a { color: var(--c-accent); }
@@ -27,6 +27,9 @@
         .av-lampe::before { content: ""; width: 6px; height: 5px; background: #8a94a3; border-radius: 1px; }
         .av-lampe b { width: 10px; height: 14px; border-radius: 50% 50% 50% 50% / 40% 40% 60% 60%; animation: av-scintille 2.6s ease-in-out infinite; }
         @keyframes av-scintille { 0%, 100% { opacity: 1; } 50% { opacity: .45; } }
+        /* Même écartement que sur ordinateur (~ 48 px entre deux ampoules) : moins d'ampoules sur les écrans étroits. */
+        @media (max-width: 900px) { .av-lampe:nth-child(n+15) { display: none; } }
+        @media (max-width: 600px) { .av-lampe:nth-child(n+9) { display: none; } }
 
         .av-corps { padding: 14px 28px 28px; display: flex; flex-direction: column; gap: 16px; }
         .av-legende { display: flex; flex-wrap: wrap; gap: 16px; font-size: 13px; color: var(--c-muted); }

@@ -14,7 +14,7 @@
     $bosses = [8, 16, 8, 0, 8, 16, 24, 16, 8, 8];
 @endphp
 <style>
-    .noel-bas { position: relative; display: none; height: 190px; margin-top: 24px; overflow: hidden; pointer-events: none; }
+    .noel-bas { position: relative; display: none; height: 190px; margin-top: -16px; overflow: hidden; pointer-events: none; }
     html[data-noel="complet"] .noel-bas, html[data-noel="fixe"] .noel-bas { display: block; }
     .noel-sol { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: var(--c-surface); border-top: 1px solid var(--c-bord); }
     .noel-bosses { position: absolute; left: 0; right: 0; bottom: 46px; display: flex; align-items: flex-end; }
