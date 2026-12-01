@@ -9,13 +9,13 @@
     $noelEnCours = \App\Support\Saison::noelActif();
 
     $themes = [
-        'auto' => ['Automatique', 'Les couleurs et le décor de la saison en cours (Noël), puis votre couleur habituelle.'],
-        'classique' => ['Classique', "Votre couleur habituelle, sans décor, toute l'année. Le calendrier de l'avent reste accessible."],
+        'auto' => ['Automatique', "Le thème de la saison en cours quand il y en a une, sinon votre couleur habituelle."],
+        'classique' => ['Classique', "Votre couleur habituelle, sans habillage, toute l'année. Les contenus de saison restent accessibles."],
     ];
     $habillages = [
-        'complet' => ['Complet', 'Rouge, vert et blanc, guirlande, boules qui se balancent, neige qui tombe et sapin en bas de page.'],
-        'fixe' => ['Sans les animations', 'Les couleurs et tout le décor, mais immobile : ni neige qui tombe, ni scintillement.'],
-        'discret' => ['Couleurs seulement', "Le rouge, le vert et le blanc de Noël, sans autre décor que le bouton du calendrier."],
+        'complet' => ['Complet', 'Les couleurs de la saison, son décor et ses animations.'],
+        'fixe' => ['Sans les animations', 'Les couleurs et le décor de la saison, sans rien qui bouge.'],
+        'discret' => ['Couleurs seulement', 'Les couleurs de la saison, sans décor ni animation.'],
     ];
 @endphp
 
@@ -42,14 +42,14 @@
 <header>
     <h2 class="text-lg font-medium text-gray-900">Thème du site</h2>
     <p class="pf-sous" style="margin-top: 4px;">
-        Pendant les fêtes (du 1er décembre au 6 janvier), le site passe en rouge, vert et blanc et s'habille de guirlandes, de neige
-        et d'un sapin pour tout le monde. Vous pouvez garder votre couleur habituelle, ou choisir jusqu'où va l'habillage.
+        À certaines périodes de l'année, le site change d'habillage pour tout le monde : couleurs, décor et petites animations de saison.
+        Vous pouvez garder votre couleur habituelle, ou choisir jusqu'où va l'habillage.
     </p>
 </header>
 
 <span class="ps-etat-saison">
     <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M12 2v20M3.3 7l17.4 10M3.3 17l17.4-10"/></svg>
-    {{ $noelEnCours ? 'En ce moment : la saison de Noël' : 'Prochaine saison : Noël, à partir du 1er décembre' }}
+    {{ $noelEnCours ? 'En ce moment : Noël' : 'Aucune saison en cours' }}
 </span>
 
 @php $coche = '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12l5 5L20 7"/></svg>'; @endphp
