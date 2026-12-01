@@ -43,12 +43,12 @@ class ThemeSaisonTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<html[^>]*data-noel=/', $this->html($user, '2027-01-07'));
     }
 
-    public function test_la_guirlande_a_des_boules_irregulieres_et_pas_de_liseré_vert(): void
+    public function test_la_guirlande_en_pixel_art_et_pas_de_liseré_vert(): void
     {
         $html = $this->html(User::factory()->create(), '2026-12-10');
 
-        $this->assertSame(19,substr_count($html, 'class="noel-boule"'), 'plus de boules que de festons (12)');
-        $this->assertStringContainsString('stroke-dasharray="1.3 2.2"', $html, 'aiguilles de sapin sur la corde');
+        $this->assertStringContainsString('<canvas id="noelGuirlande"', $html, 'guirlande dessinée en pixel art');
+        $this->assertMatchesRegularExpression('/data-reglages=\'\{[^\']*"graine":402[^\']*\}\'/', $html, "tirage retenu sur la planche d'essais");
         $this->assertStringNotContainsString('nav.bg-primary { border-bottom', $html, 'plus de ligne verte sous la barre');
     }
 

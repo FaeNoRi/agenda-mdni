@@ -1,71 +1,198 @@
 {{--
-    Guirlande de Noël sous la barre de navigation : festons de branches de sapin touffues, boules placées de façon irrégulière
-    (nombre, position, longueur de fil, taille et couleur varient d'un feston à l'autre), petites lumières aux attaches.
-    Affichée pour les habillages « complet » (animée) et « fixe » (immobile) ; masquée pour « discret » et « off ».
+    Guirlande de Noël sous la barre de navigation, en pixel art : festons de branches de sapin touffues accrochés par des nœuds
+    rouges, boules placées de façon irrégulière et petites LED colorées qui scintillent.
+    Habillages « complet » (LED animées) et « fixe » (LED immobiles) ; rien pour « discret » et « off ».
 
-    Les aiguilles : des traits pointillés très épais (stroke-dasharray) dessinent de petites barres perpendiculaires à la corde,
-    comme une branche de sapin. vector-effect="non-scaling-stroke" garde ces aiguilles fines quelle que soit la largeur du feston.
+    Tout est dessiné dans un seul <canvas> à la largeur de la page (réglages choisis sur la planche d'essais, variante A) :
+    le tirage est fixe (même graine), donc la guirlande est identique à chaque chargement pour une même largeur d'écran.
+    Animation des LED à ~15 images/s, en pause si l'onglet est caché ou si le système demande moins d'animations.
 --}}
 @php
-    $couleurs = ['#e03131', '#fab005', '#f1f3f5', '#1c7ed6', '#c92a2a'];
-    // Par feston : [position sur la corde (0 à 1), longueur du fil (px), diamètre (px), couleur]
-    $festons = [
-        [[.38, 6, 16, 0]],
-        [[.21, 14, 13, 1], [.66, 3, 18, 2]],
-        [[.57, 11, 15, 3]],
-        [[.29, 4, 18, 0], [.51, 19, 12, 1], [.79, 8, 14, 2]],
-        [[.72, 13, 16, 4]],
-        [[.17, 6, 13, 2], [.47, 16, 18, 0]],
-        [[.61, 4, 15, 1]],
-        [[.34, 10, 17, 3], [.82, 5, 12, 0]],
-        [[.49, 17, 14, 2]],
-        [[.25, 5, 15, 4], [.59, 12, 18, 1]],
-        [[.42, 8, 13, 3], [.71, 18, 16, 2]],
-        [[.31, 14, 17, 0]],
+    $guirlande = [
+        'pixel' => 3,        // taille d'un pixel (px)
+        'epaisseur' => 10,   // épaisseur de la branche (px)
+        'creux' => 18,       // profondeur de chaque feston (px)
+        'festons' => 10,     // nombre de festons sur grand écran (moitié sous 640 px)
+        'leds' => 6,         // LED par feston
+        'eclat' => 5,        // halo des LED (1 à 10)
+        'graine' => 402,     // tirage retenu
     ];
-    // Hauteur de la corde (px, depuis le haut du feston) à la position t : même courbe que le tracé « M0 2 Q50 30 100 2 ».
-    $corde = fn (float $t) => -4 + 2 + 56 * $t * (1 - $t);
-    $trace = 'M0 2Q50 30 100 2';
 @endphp
 <style>
     .noel-guirlande { position: relative; z-index: 20; display: none; height: 0; pointer-events: none; }
-    html[data-noel="complet"] .noel-guirlande, html[data-noel="fixe"] .noel-guirlande { display: flex; }
-    .noel-feston { position: relative; flex: 1; }
-    .noel-feston svg { position: absolute; top: -4px; left: 0; display: block; width: 100%; height: 22px; overflow: visible; }
-    .noel-boule { position: absolute; width: 18px; margin-left: -9px; display: flex; flex-direction: column; align-items: center; transform-origin: 50% 0; }
-    .noel-boule .fil { width: 1px; background: #8a94a3; }
-    .noel-boule .attache { width: 7px; height: 4px; border-radius: 1px; background: #c9a227; }
-    .noel-boule .boule { position: relative; border-radius: 50%; box-shadow: inset -3px -3px 0 rgba(0, 0, 0, .14); }
-    .noel-boule .boule::after { content: ""; position: absolute; top: 22%; left: 24%; width: 26%; height: 26%; border-radius: 50%; background: rgba(255, 255, 255, .7); }
-    .noel-lumiere { position: absolute; left: -3px; top: -3px; width: 6px; height: 6px; border-radius: 50%; background: #ffd43b; box-shadow: 0 0 6px #ffd43b; }
-    html[data-noel="complet"] .noel-boule { animation: noel-balance 3.4s ease-in-out infinite; }
-    html[data-noel="complet"] .noel-lumiere { animation: noel-scintille 1.6s ease-in-out infinite; }
-    @keyframes noel-balance { 0%, 100% { transform: rotate(-5deg); } 50% { transform: rotate(5deg); } }
-    @keyframes noel-scintille { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
-    @media (prefers-reduced-motion: reduce) { .noel-boule, .noel-lumiere { animation: none !important; } }
-    /* Les boules pendent sous la barre : l'en-tête de page descend un peu pour ne pas être caché. */
-    html[data-noel="complet"] .noel-guirlande + header, html[data-noel="fixe"] .noel-guirlande + header { padding-top: 36px; }
-    @media (max-width: 640px) { .noel-feston:nth-child(n+7) { display: none; } }
+    html[data-noel="complet"] .noel-guirlande, html[data-noel="fixe"] .noel-guirlande { display: block; }
+    /* La toile commence 20 px au-dessus du bas de la barre : la branche et les nœuds chevauchent son bord. */
+    .noel-guirlande canvas { position: absolute; left: 0; top: -20px; width: 100%; height: 96px; }
+    /* Les boules pendent sous la barre : l'en-tête de page descend pour ne pas être caché. */
+    html[data-noel="complet"] .noel-guirlande + header, html[data-noel="fixe"] .noel-guirlande + header { padding-top: 46px; }
 </style>
 <div class="noel-guirlande" aria-hidden="true">
-    @foreach($festons as $i => $boules)
-        <div class="noel-feston">
-            <svg viewBox="0 0 100 22" preserveAspectRatio="none">
-                {{-- Corde sombre, puis trois couches d'aiguilles décalées pour le volume, puis quelques reflets clairs. --}}
-                <path d="{{ $trace }}" fill="none" stroke="#1b5e2b" stroke-width="9" stroke-linecap="round" vector-effect="non-scaling-stroke"/>
-                <path d="{{ $trace }}" fill="none" stroke="#237a35" stroke-width="15" stroke-dasharray="1.3 2.2" vector-effect="non-scaling-stroke"/>
-                <path d="{{ $trace }}" transform="translate(0 1.2)" fill="none" stroke="#2f9e44" stroke-width="12" stroke-dasharray="1.1 2.6" stroke-dashoffset="1.6" vector-effect="non-scaling-stroke"/>
-                <path d="{{ $trace }}" transform="translate(0 -1)" fill="none" stroke="#40c057" stroke-width="8" stroke-dasharray="1 3.4" stroke-dashoffset="2.4" vector-effect="non-scaling-stroke"/>
-                <path d="{{ $trace }}" fill="none" stroke="#8ce99a" stroke-width="4" stroke-dasharray="1 7" stroke-dashoffset="{{ $i % 4 }}" stroke-opacity=".7" vector-effect="non-scaling-stroke"/>
-            </svg>
-            @foreach($boules as $j => [$t, $fil, $taille, $couleur])
-                <div class="noel-boule" style="left: {{ $t * 100 }}%; top: {{ round($corde($t) + 4) }}px; animation-delay: -{{ number_format($i * .45 + $j * 1.3, 2) }}s;{{ ($i + $j) % 2 ? ' animation-direction: reverse;' : '' }}">
-                    <span class="fil" style="height: {{ $fil }}px;"></span>
-                    <span class="attache"></span>
-                    <span class="boule" style="width: {{ $taille }}px; height: {{ $taille }}px; background: {{ $couleurs[$couleur] }};"></span>
-                </div>
-            @endforeach
-            <span class="noel-lumiere" style="animation-delay: -{{ number_format($i * .45, 2) }}s;"></span>
-        </div>
-    @endforeach
+    <canvas id="noelGuirlande" data-reglages='@json($guirlande)'></canvas>
+{{-- Le script reste dans le bloc : l'en-tête doit suivre directement .noel-guirlande (sélecteur « + header »). --}}
+<script>
+(function () {
+    const toile = document.getElementById('noelGuirlande');
+    if (!toile) return;
+    const html = document.documentElement;
+    const R = JSON.parse(toile.dataset.reglages);
+    const VERTS = ['#8ce99a', '#51cf66', '#2f9e44', '#237a35', '#165c26'];
+    const BOULES = ['#e03131', '#fab005', '#f1f3f5', '#1c7ed6', '#ae3ec9'];
+    const LEDS = ['#ff8787', '#ffd43b', '#74c0fc', '#f783ac', '#ffa94d', '#fff3bf'];
+    const BORD = 20, HAUT = 96;   // BORD : position du bas de la barre dans la toile
+    const moinsAnimer = window.matchMedia('(prefers-reduced-motion: reduce)');
+    let base = null, leds = [], echelle = 1, boucle = null, precedent = 0;
+
+    function hasard(graine) {
+        let s = graine >>> 0;
+        return () => { s = s + 0x6D2B79F5 | 0; let t = Math.imul(s ^ s >>> 15, 1 | s); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    }
+    function ombre(hex) {
+        const n = parseInt(hex.slice(1), 16), f = .72;
+        return `rgb(${(n >> 16 & 255) * f | 0},${(n >> 8 & 255) * f | 0},${(n & 255) * f | 0})`;
+    }
+    function rgba(hex, a) {
+        const n = parseInt(hex.slice(1), 16);
+        return `rgba(${n >> 16 & 255},${n >> 8 & 255},${n & 255},${Math.max(0, Math.min(1, a)).toFixed(3)})`;
+    }
+
+    /** Dessine la partie fixe (branches, boules, nœuds) en basse résolution, et tire la place des LED. */
+    function preparer() {
+        const W = toile.clientWidth;
+        if (!W) { base = null; return; }
+        const H = hasard(R.graine * 31 + 65);
+        const p = R.pixel;
+        const n = W < 640 ? Math.max(3, Math.round(R.festons / 2)) : R.festons;
+        const largeur = W / n;
+        const y = x => { const t = ((x % largeur) + largeur) % largeur / largeur; return BORD + R.creux * 4 * t * (1 - t); };
+
+        // Touffes de branches le long de la corde.
+        const touffes = [];
+        for (let x = -8; x < W + 8; x += p * (1.5 + H() * 1.6)) {
+            touffes.push({ x, y: y(x) + (H() - .5) * R.epaisseur * .18, r: R.epaisseur / 2 * (.8 + H() * .45) });
+            H();   // tirage inutilisé, gardé pour reproduire exactement le tirage n° 402 de la planche d'essais
+        }
+        // Boules : 0 à 3 par feston, à des places, longueurs de fil, tailles et couleurs différentes.
+        const boules = [];
+        for (let i = 0; i < n; i++) {
+            const nb = [1, 2, 1, 3, 2, 1, 2, 0][Math.floor(H() * 8)];
+            const places = [];
+            for (let k = 0; k < nb; k++) {
+                let t, essais = 0;
+                do { t = .14 + H() * .72; essais++; } while (places.some(q => Math.abs(q - t) < .2) && essais < 12);
+                places.push(t);
+                const x = (i + t) * largeur;
+                boules.push({ x, y: y(x) + R.epaisseur * .3, fil: 2 + H() * 16, rayon: 5 + H() * 4, couleur: BOULES[Math.floor(H() * BOULES.length)] });
+            }
+        }
+        leds = [];
+        for (let i = 0; i < n; i++) {
+            for (let k = 0; k < R.leds; k++) {
+                const x = (i + (k + .2 + H() * .6) / R.leds) * largeur;
+                leds.push({ x: Math.floor(x / p) * p + p / 2, y: Math.floor((y(x) + (H() - .5) * R.epaisseur * .5) / p) * p + p / 2,
+                            c: LEDS[Math.floor(H() * LEDS.length)], phase: H() * 6.28, vitesse: .8 + H() * 1.6 });
+            }
+        }
+
+        // Grille de pixels des branches, ombrées par le haut, avec quelques aiguilles qui dépassent.
+        const cellules = new Map();
+        const poser = (gx, gy, c, ecraser = true) => { const k = gx + ',' + gy; if (ecraser || !cellules.has(k)) cellules.set(k, c); };
+        for (const t of touffes) {
+            const cx = t.x / p, cy = t.y / p, rc = t.r / p;
+            for (let gx = Math.floor(cx - rc - 1); gx <= Math.ceil(cx + rc + 1); gx++) {
+                for (let gy = Math.floor(cy - rc - 1); gy <= Math.ceil(cy + rc + 1); gy++) {
+                    const dx = gx + .5 - cx, dy = gy + .5 - cy;
+                    if (Math.hypot(dx, dy) > rc + (H() - .5) * .9) continue;
+                    const v = dy / rc * .6 + dx / rc * .15 + (H() - .5) * .75;
+                    poser(gx, gy, VERTS[Math.max(0, Math.min(4, Math.round((v + 1) / 2 * 4)))]);
+                }
+            }
+            for (let k = 0, nb = 1 + Math.floor(H() * 3); k < nb; k++) {
+                const a = H() * 6.28, l = rc + .8 + H() * 1.4;
+                for (let s = rc * .7; s <= l; s += .7) poser(Math.floor(cx + Math.cos(a) * s), Math.floor(cy + Math.sin(a) * s), VERTS[3], false);
+            }
+        }
+
+        const dessin = document.createElement('canvas');
+        dessin.width = Math.ceil(W); dessin.height = HAUT;
+        const ctx = dessin.getContext('2d');
+        // Les boules d'abord : leur fil part de l'intérieur de la branche.
+        for (const b of boules) {
+            const bx = Math.round(b.x / p), haut = Math.round(b.y / p), fil = Math.round(b.fil / p), rc = Math.max(2, Math.round(b.rayon / p));
+            ctx.fillStyle = '#adb5bd'; ctx.fillRect(bx * p, haut * p, p, fil * p);
+            ctx.fillStyle = '#c9a227'; ctx.fillRect((bx - 1) * p, (haut + fil) * p, 3 * p, p);
+            const cy = haut + fil + 1 + rc;
+            for (let gx = -rc; gx <= rc; gx++) for (let gy = -rc; gy <= rc; gy++) {
+                if (Math.hypot(gx, gy) > rc + .3) continue;
+                ctx.fillStyle = gx + gy > rc * .7 ? ombre(b.couleur) : b.couleur;
+                ctx.fillRect((bx + gx) * p, (cy + gy) * p, p, p);
+            }
+            ctx.fillStyle = 'rgba(255,255,255,.85)';
+            ctx.fillRect((bx - Math.ceil(rc / 2)) * p, (cy - Math.ceil(rc / 2)) * p, p, p);
+        }
+        for (const [k, c] of cellules) { const [gx, gy] = k.split(',').map(Number); ctx.fillStyle = c; ctx.fillRect(gx * p, gy * p, p, p); }
+        // Nœuds rouges aux points d'attache.
+        const motif = ['.RR...RR.', 'RRRR.RRRR', 'RDRRKRRDR', '.RR.K.RR.', '...R.R...', '..R...R..', '.D.....D.'];
+        for (let k = 0; k <= n; k++) {
+            const x = k * largeur, gauche = Math.round(x / p) - 4, haut = Math.round((y(x) - 2) / p) - 3;
+            motif.forEach((ligne, j) => [...ligne].forEach((c, i) => {
+                if (c === '.') return;
+                ctx.fillStyle = c === 'K' ? '#a61e1e' : c === 'D' ? '#c92a2a' : '#f03e3e';
+                ctx.fillRect((gauche + i) * p, (haut + j) * p, p, p);
+            }));
+        }
+
+        // Agrandissement net (sans lissage) à la résolution de l'écran.
+        echelle = window.devicePixelRatio || 1;
+        toile.width = Math.round(W * echelle); toile.height = Math.round(HAUT * echelle);
+        base = document.createElement('canvas');
+        base.width = toile.width; base.height = toile.height;
+        const b = base.getContext('2d');
+        b.imageSmoothingEnabled = false;
+        b.drawImage(dessin, 0, 0, dessin.width * echelle, dessin.height * echelle);
+    }
+
+    const anime = () => html.getAttribute('data-noel') === 'complet' && !moinsAnimer.matches && !document.hidden;
+
+    function image(temps) {
+        if (!base) return;
+        const ctx = toile.getContext('2d');
+        ctx.setTransform(1, 0, 0, 1, 0, 0);
+        ctx.clearRect(0, 0, toile.width, toile.height);
+        ctx.drawImage(base, 0, 0);
+        ctx.setTransform(echelle, 0, 0, echelle, 0, 0);
+        const eclat = R.eclat / 10, bouge = anime(), p = R.pixel;
+        for (const l of leds) {
+            const k = bouge ? .45 + .55 * (.5 + .5 * Math.sin(temps / 1000 * l.vitesse * 2 + l.phase)) : .8;
+            const halo = ctx.createRadialGradient(l.x, l.y, 0, l.x, l.y, 4 + 6 * eclat);
+            halo.addColorStop(0, rgba(l.c, .55 * eclat * k)); halo.addColorStop(1, rgba(l.c, 0));
+            ctx.fillStyle = halo; ctx.fillRect(l.x - 12, l.y - 12, 24, 24);
+            ctx.fillStyle = rgba(l.c, .55 + .45 * k);
+            ctx.fillRect(l.x - p / 2, l.y - p / 2, p, p);
+        }
+    }
+
+    function tourner(t) {
+        boucle = requestAnimationFrame(tourner);
+        if (t - precedent < 66) return;   // ~15 images par seconde
+        precedent = t;
+        image(t);
+    }
+
+    function maj() {
+        const visible = ['complet', 'fixe'].includes(html.getAttribute('data-noel'));
+        if (visible && !base) preparer();
+        if (anime() && base) { if (!boucle) boucle = requestAnimationFrame(tourner); return; }
+        if (boucle) cancelAnimationFrame(boucle);
+        boucle = null;
+        image(performance.now());
+    }
+
+    let attente;
+    window.addEventListener('resize', () => { clearTimeout(attente); attente = setTimeout(() => { base = null; maj(); }, 150); });
+    document.addEventListener('visibilitychange', maj);
+    moinsAnimer.addEventListener?.('change', maj);
+    new MutationObserver(maj).observe(html, { attributes: true, attributeFilter: ['data-noel'] });
+    maj();
+})();
+</script>
 </div>
