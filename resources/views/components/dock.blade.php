@@ -104,10 +104,10 @@
 
 <div class="dock" id="dock" data-dock role="toolbar" aria-label="Actions rapides" aria-orientation="vertical">
     @if($dockAvent)
-        <a href="{{ route('avent.index') }}" class="dock-item dock-avent" id="dockAvent" title="Calendrier de l'avent"
+        <a href="{{ route('avent.index') }}" class="dock-item dock-avent" id="dockAvent"
            @if($dockAventAttente) data-avent-attente @endif @if($dockAventIci) data-avent-ici aria-current="page" @endif>
             <x-avent-rond :taille="52" :jour="$dockAventJour" />
-            <span class="dock-cap" style="font-weight: 700;">Avent</span>
+            <span class="dock-cap" style="font-weight: 700;">Calendrier de l'Avent</span>
         </a>
     @endif
 
@@ -182,7 +182,7 @@
         @if($dockAvent)
             {{-- Dernier de la liste = en haut (la liste est inversée) --}}
             <a href="{{ route('avent.index') }}" class="sd-item" id="sdAvent" @if($dockAventAttente) data-avent-attente @endif @if($dockAventIci) data-avent-ici aria-current="page" @endif>
-                <span class="sd-libelle sd-libelle--avent">Calendrier de l'avent</span>
+                <span class="sd-libelle sd-libelle--avent">Calendrier de l'Avent</span>
                 <x-avent-rond :taille="46" :jour="$dockAventJour" />
             </a>
         @endif

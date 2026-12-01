@@ -157,6 +157,7 @@ class AventTest extends TestCase
         $html = $this->actingAs($this->user)->get('/dashboard')->getContent();
         $this->assertMatchesRegularExpression('/id="dockAvent"[^>]*data-avent-attente/', $html);
         $this->assertStringContainsString('id="sdAvent"', $html, 'aussi dans le speed dial');
+        $this->assertStringContainsString('<span class="dock-cap" style="font-weight: 700;">Calendrier de l\'Avent</span>', $html, 'libellé en toutes lettres');
 
         $this->actingAs($this->user)->postJson('/avent/9/ouvrir')->assertOk();
         $html = $this->actingAs($this->user)->get('/dashboard')->getContent();
