@@ -57,8 +57,7 @@ $habillageNoel = \App\Support\Saison::habillage(auth()->user());
                 --tblr-primary-lt: {{ $couleurNoel['lt'] }} !important;
                 --tblr-primary-lt-rgb: {{ $couleurNoel['lt_rgb'] }} !important;
             }
-            /* Le vert du sapin sous la barre de navigation ; logo toujours blanc sur le rouge. */
-            html[data-noel]:not([data-noel="off"]) nav.bg-primary { border-bottom: 4px solid {{ \App\Support\Saison::VERT_NOEL }} !important; }
+            /* Logo toujours blanc sur le rouge. */
             html[data-noel]:not([data-noel="off"]) nav img[alt="Logo"] { filter: none; }
         </style>
     @endif

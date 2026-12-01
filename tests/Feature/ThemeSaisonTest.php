@@ -43,6 +43,15 @@ class ThemeSaisonTest extends TestCase
         $this->assertDoesNotMatchRegularExpression('/<html[^>]*data-noel=/', $this->html($user, '2027-01-07'));
     }
 
+    public function test_la_guirlande_a_des_boules_irregulieres_et_pas_de_liseré_vert(): void
+    {
+        $html = $this->html(User::factory()->create(), '2026-12-10');
+
+        $this->assertSame(19,substr_count($html, 'class="noel-boule"'), 'plus de boules que de festons (12)');
+        $this->assertStringContainsString('stroke-dasharray="1.3 2.2"', $html, 'aiguilles de sapin sur la corde');
+        $this->assertStringNotContainsString('nav.bg-primary { border-bottom', $html, 'plus de ligne verte sous la barre');
+    }
+
     public function test_les_couleurs_de_noel_remplacent_la_couleur_choisie_pendant_les_fetes(): void
     {
         $user = User::factory()->create(['theme' => 'menthe']);
