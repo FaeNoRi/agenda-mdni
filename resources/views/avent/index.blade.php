@@ -5,9 +5,7 @@
 <x-app-layout>
     <style>
         .av { max-width: 1080px; margin: 0 auto; padding: 2.75rem 1rem 1rem; }
-        .av-ariane { display: flex; gap: 8px; align-items: center; margin-bottom: 14px; font-size: 14px; color: var(--c-muted); }
-        .av-ariane a { color: var(--tblr-primary); font-weight: 600; text-decoration: none; }
-        html[data-bs-theme="dark"] .av-ariane a { color: var(--c-accent); }
+        .av-retour { display: inline-flex; align-items: center; gap: 6px; margin-bottom: 14px; font-weight: 600; }
         .av-carte { background: var(--c-surface); border: 1px solid var(--c-bord); border-radius: 12px; overflow: hidden; box-shadow: 0 1px 2px rgba(24, 36, 51, .05); }
         .av-tete { position: relative; overflow: hidden; display: flex; flex-wrap: wrap; align-items: flex-end; justify-content: space-between; gap: 20px;
                    padding: 26px 28px 30px; background: var(--tblr-primary); color: var(--tblr-primary-fg, #fff); }
@@ -92,11 +90,11 @@
     @endphp
 
     <div class="av">
-        <nav class="av-ariane" aria-label="Fil d'Ariane">
-            <a href="{{ route('dashboard') }}">Tableau de bord</a>
-            <span aria-hidden="true">›</span>
-            <span>Calendrier de l'avent</span>
-        </nav>
+        {{-- Retour à la page précédente du site ; sans page précédente (lien direct, nouvel onglet) : le tableau de bord. --}}
+        <a href="{{ route('dashboard') }}" class="btn btn-primary av-retour" id="avRetour">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14M5 12l6 6M5 12l6-6"/></svg>
+            Retour
+        </a>
 
         <section class="av-carte" aria-labelledby="avTitre">
             <header class="av-tete">
@@ -202,6 +200,12 @@
         const aujourdhui = {{ \App\Support\Saison::aujourdhui()->day }};
         let nbOuvertes = {{ $nbOuvertes }};
         let minuteur;
+
+        document.getElementById('avRetour').addEventListener('click', (e) => {
+            let depuisLeSite = false;
+            try { depuisLeSite = !!document.referrer && new URL(document.referrer).origin === location.origin; } catch (err) {}
+            if (depuisLeSite && history.length > 1) { e.preventDefault(); history.back(); }
+        });
 
         const echapper = (t) => String(t).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 
