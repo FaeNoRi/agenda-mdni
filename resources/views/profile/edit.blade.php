@@ -87,6 +87,7 @@
             <nav class="pf-menu" id="pfMenu" aria-label="Sections du profil">
                 <a href="#pf-infos" class="on">Informations</a>
                 <a href="#pf-apparence">Apparence</a>
+                <a href="#pf-saison">Thème du site</a>
                 <a href="#pf-motdepasse">Mot de passe</a>
                 @if($voitNotifs)<a href="#pf-notifications">Notifications</a>@endif
             </nav>
@@ -98,6 +99,10 @@
 
                 <section class="pf-carte" id="pf-apparence">
                     @include('profile.partials.apparence')
+                </section>
+
+                <section class="pf-carte" id="pf-saison">
+                    @include('profile.partials.saison')
                 </section>
 
                 <section class="pf-carte" id="pf-motdepasse">

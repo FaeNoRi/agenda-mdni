@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Support\Saison;
 use App\Support\ThemeColors;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
@@ -26,6 +27,21 @@ class UserThemeController extends Controller
         $user->update(['mode' => $data['mode']]);
 
         return response()->json(['status' => 'ok', 'mode' => $user->mode]);
+    }
+
+    /** Enregistre le thème du site (auto / classique) et l'habillage de la saison (complet / fixe / discret). */
+    public function updateSaison(Request $request): JsonResponse
+    {
+        $data = $request->validate([
+            'theme_saison' => ['required', Rule::in(Saison::THEMES)],
+            'habillage_saison' => ['required', Rule::in(Saison::HABILLAGES)],
+        ]);
+
+        /** @var \App\Models\User $user */
+        $user = Auth::user();
+        $user->update($data);
+
+        return response()->json(['status' => 'ok', 'habillage' => Saison::habillage($user)]);
     }
 
     /**

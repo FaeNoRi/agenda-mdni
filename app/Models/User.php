@@ -26,6 +26,8 @@ class User extends Authenticatable
         'is_email',
         'theme',
         'mode',
+        'theme_saison',
+        'habillage_saison',
     ];
 
     /**

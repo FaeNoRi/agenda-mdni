@@ -14,6 +14,12 @@
 @php
     $dockCloche = auth()->check() && auth()->user()->voitNotifications();
     $dockNb = $dockCloche ? auth()->user()->notificationsApp()->nonVues()->count() : 0;
+
+    // Calendrier de l'avent (décembre) : bouton en tête du menu, pastille du jour tant que la case attend.
+    $dockAvent = auth()->check() && \App\Support\Saison::aventVisible();
+    $dockAventAttente = $dockAvent && \App\Support\Saison::caseDuJourEnAttente(auth()->user());
+    $dockAventJour = \App\Support\Saison::aujourdhui()->day;
+    $dockAventIci = request()->routeIs('avent.*');
 @endphp
 
 <style>
@@ -66,9 +72,45 @@
     .sd-rond--plein { background: var(--tblr-primary); color: var(--tblr-primary-fg, #fff); }
     .sd-rond--clair { background: var(--c-surface); color: var(--tblr-primary); }
     @media (prefers-reduced-motion: reduce) { .sd-item, .sd-fab { transition: none; } }
+
+    /* ---- Bouton « Avent » (décembre) : festif quand le décor de Noël est actif, sobre sinon ---- */
+    a.dock-item, a.sd-item { text-decoration: none; }
+    .dock-avent { color: #c92a2a; }
+    .avr { position: relative; display: flex; align-items: center; justify-content: center; flex: none; border-radius: 50%;
+           background: #c92a2a; color: #fff; box-shadow: 0 6px 16px rgba(201, 42, 42, .4); transition: transform .12s; }
+    .dock-item:hover .avr { transform: translateY(-2px); }
+    .avr-festif { position: absolute; inset: 0; }
+    .avr-sobre { display: none; }
+    html:not([data-noel]) .avr, html[data-noel="off"] .avr { background: color-mix(in srgb, var(--tblr-primary) 11%, var(--c-surface)); color: var(--tblr-primary); box-shadow: none; }
+    html:not([data-noel]) .avr-festif, html[data-noel="off"] .avr-festif { display: none; }
+    html:not([data-noel]) .avr-sobre, html[data-noel="off"] .avr-sobre { display: block; }
+    html:not([data-noel]) .dock-avent, html[data-noel="off"] .dock-avent { color: var(--c-muted); }
+    .avr-pastille { position: absolute; top: -8px; right: -9px; display: none; align-items: center; justify-content: center; min-width: 20px; height: 20px; padding: 0 4px;
+                    border-radius: 10px; border: 2px solid var(--c-surface); background: #fab005; color: #182433; font-size: 11px; font-weight: 800; line-height: 1; }
+    [data-avent-attente] .avr-pastille { display: flex; }
+    [data-avent-ici] .avr { outline: 3px solid #ffd43b; outline-offset: 3px; }
+    html[data-noel="complet"] [data-avent-attente] .avr { animation: avr-lueur 2.8s ease-in-out infinite; }
+    html[data-noel="complet"] .avr-lampe { animation: avr-scintille 1.8s ease-in-out infinite; }
+    html[data-noel="complet"] .avr-flocon { animation: avr-flocon 3.2s linear infinite; }
+    .avr-b { animation-delay: -.6s !important; } .avr-c { animation-delay: -1.2s !important; }
+    .avr-flocon.avr-b { animation-delay: -1.1s !important; } .avr-flocon.avr-c { animation-delay: -2.2s !important; }
+    @keyframes avr-lueur { 0%, 100% { box-shadow: 0 6px 16px rgba(201, 42, 42, .4), 0 0 0 0 rgba(250, 176, 5, 0); } 50% { box-shadow: 0 6px 16px rgba(201, 42, 42, .4), 0 0 0 7px rgba(250, 176, 5, .3); } }
+    @keyframes avr-scintille { 0%, 100% { opacity: 1; } 50% { opacity: .35; } }
+    @keyframes avr-flocon { from { transform: translateY(-6px); opacity: 0; } 20% { opacity: 1; } to { transform: translateY(22px); opacity: 0; } }
+    @media (prefers-reduced-motion: reduce) { .avr, .avr-lampe, .avr-flocon { animation: none !important; } }
+    .sd-libelle--avent { color: #c92a2a; font-weight: 700; }
+    html:not([data-noel]) .sd-libelle--avent, html[data-noel="off"] .sd-libelle--avent { color: var(--c-text); font-weight: 600; }
 </style>
 
 <div class="dock" id="dock" data-dock role="toolbar" aria-label="Actions rapides" aria-orientation="vertical">
+    @if($dockAvent)
+        <a href="{{ route('avent.index') }}" class="dock-item dock-avent" id="dockAvent" title="Calendrier de l'avent"
+           @if($dockAventAttente) data-avent-attente @endif @if($dockAventIci) data-avent-ici aria-current="page" @endif>
+            <x-avent-rond :taille="52" :jour="$dockAventJour" />
+            <span class="dock-cap" style="font-weight: 700;">Avent</span>
+        </a>
+    @endif
+
     <button type="button" class="dock-item" id="dockPlus" hidden>
         <span class="dock-rond dock-rond--plein">
             <svg xmlns="http://www.w3.org/2000/svg" width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M12 5l0 14"/><path d="M5 12l14 0"/></svg>
@@ -136,6 +178,14 @@
                 <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 4h16v2.172a2 2 0 0 1 -.586 1.414l-4.414 4.414v7l-6 2v-8.5l-4.48 -4.928a2 2 0 0 1 -.52 -1.345v-2.227z"/></svg>
             </span>
         </button>
+
+        @if($dockAvent)
+            {{-- Dernier de la liste = en haut (la liste est inversée) --}}
+            <a href="{{ route('avent.index') }}" class="sd-item" id="sdAvent" @if($dockAventAttente) data-avent-attente @endif @if($dockAventIci) data-avent-ici aria-current="page" @endif>
+                <span class="sd-libelle sd-libelle--avent">Calendrier de l'avent</span>
+                <x-avent-rond :taille="46" :jour="$dockAventJour" />
+            </a>
+        @endif
     </div>
 </div>
 
@@ -164,7 +214,7 @@
         if (plus) libelle.textContent = plus.dataset.dockLabel || 'Ajouter';
         bFiltres.hidden = !filtres;
 
-        const contenu = !!(plus || filtres || cloche);
+        const contenu = !!(plus || filtres || cloche || document.getElementById('dockAvent'));
         const choix = lire();
         const masque = choix === null ? window.innerWidth < 1400 : choix === '1';
 

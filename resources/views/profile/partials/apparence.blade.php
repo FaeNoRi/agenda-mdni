@@ -53,6 +53,14 @@
 </div>
 
 <div class="pf-pal-titre" style="margin-top: 22px;"><span>Couleur</span></div>
+@if(\App\Support\Saison::noelActif())
+    {{-- Pendant les fêtes, les couleurs de Noël passent devant (sauf thème « Classique ») : on le dit, sans masquer le choix. --}}
+    <p class="ps-note-noel" style="margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; background: var(--c-surface-2); color: var(--c-muted);">
+        Pendant les fêtes, les couleurs de Noël remplacent votre couleur. Votre choix reste enregistré et revient le 7 janvier,
+        ou tout de suite avec le thème « Classique » (rubrique Thème du site).
+    </p>
+    <style>html[data-noel="off"] .ps-note-noel { display: none; }</style>
+@endif
 <div class="pf-pal-titre"><span>Classiques</span></div>
 <div class="pf-puces" role="group" aria-label="Couleurs classiques">
     @foreach(ThemeColors::CLASSIQUES as $cle => [$nom, $hex])

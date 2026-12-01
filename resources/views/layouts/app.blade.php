@@ -2,10 +2,13 @@
 $theme = \App\Support\ThemeColors::resolve(auth()->check() ? auth()->user()->theme : null);
 $themeColor = $theme['nom'];
 $modeSombre = auth()->check() && auth()->user()->modeSombre();
+// Décor de Noël (1er décembre → 6 janvier) : data-noel = complet | fixe | discret | off (choix du profil). Absent hors période.
+$noel = \App\Support\Saison::noelActif();
+$habillageNoel = \App\Support\Saison::habillage(auth()->user());
 @endphp
 
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if($modeSombre) data-bs-theme="dark" @endif data-bs-theme-primary="{{ $themeColor }}" data-primary-fg="{{ $theme['sombre'] ? 'dark' : 'light' }}"
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}" @if($modeSombre) data-bs-theme="dark" @endif @if($noel) data-noel="{{ $habillageNoel }}" @endif data-bs-theme-primary="{{ $themeColor }}" data-primary-fg="{{ $theme['sombre'] ? 'dark' : 'light' }}"
       style="--tblr-primary: {{ $theme['hex'] }}; --tblr-primary-rgb: {{ $theme['rgb'] }}; --tblr-primary-fg: {{ $theme['fg'] }}; --tblr-primary-darken: {{ $theme['darken'] }}; --tblr-primary-lt: {{ $theme['lt'] }}; --tblr-primary-lt-rgb: {{ $theme['lt_rgb'] }};">
 
 <head>
@@ -40,6 +43,25 @@ $modeSombre = auth()->check() && auth()->user()->modeSombre();
             --tblr-primary-lt-rgb: {{ $theme['lt_rgb'] }} !important;
         }
     </style>
+
+    {{-- Fêtes de fin d'année : rouge, vert et blanc pour tout le monde, à la place de la couleur choisie
+         (sauf thème « Classique » : data-noel="off"). Sélecteur plus fort que #theme-vars ; le profil bascule en direct. --}}
+    @if($noel)
+        @php $couleurNoel = \App\Support\ThemeColors::resolve(\App\Support\Saison::COULEUR_NOEL); @endphp
+        <style id="theme-noel">
+            html[data-noel]:not([data-noel="off"]):root:root {
+                --tblr-primary: {{ $couleurNoel['hex'] }} !important;
+                --tblr-primary-rgb: {{ $couleurNoel['rgb'] }} !important;
+                --tblr-primary-fg: {{ $couleurNoel['fg'] }} !important;
+                --tblr-primary-darken: {{ $couleurNoel['darken'] }} !important;
+                --tblr-primary-lt: {{ $couleurNoel['lt'] }} !important;
+                --tblr-primary-lt-rgb: {{ $couleurNoel['lt_rgb'] }} !important;
+            }
+            /* Le vert du sapin sous la barre de navigation ; logo toujours blanc sur le rouge. */
+            html[data-noel]:not([data-noel="off"]) nav.bg-primary { border-bottom: 4px solid {{ \App\Support\Saison::VERT_NOEL }} !important; }
+            html[data-noel]:not([data-noel="off"]) nav img[alt="Logo"] { filter: none; }
+        </style>
+    @endif
 
     {{-- Couleurs de l'interface en variables (clair par défaut ; sombre via data-bs-theme="dark" sur <html>) --}}
     @include('layouts._variables-ui')
@@ -92,6 +114,11 @@ $modeSombre = auth()->check() && auth()->user()->modeSombre();
         {{-- Navigation --}}
         @include('layouts.navigation')
 
+        {{-- Décor de Noël : guirlande sous la barre de navigation --}}
+        @if($noel)
+            @include('layouts.noel._guirlande')
+        @endif
+
         {{-- En-tête de page --}}
         @isset($header)
         <header class="shadow-lg">
@@ -105,6 +132,11 @@ $modeSombre = auth()->check() && auth()->user()->modeSombre();
         <main>
             {{ $slot }}
         </main>
+
+        {{-- Décor de Noël : sol enneigé et sapin en pixels en bas de page, neige qui tombe --}}
+        @if($noel)
+            @include('layouts.noel._bas-de-page')
+        @endif
     </div>
 
     {{-- jQuery (chargé une seule fois) --}}
@@ -154,6 +186,9 @@ $modeSombre = auth()->check() && auth()->user()->modeSombre();
 
     {{-- Menu flottant : « + » contextuel, notifications, filtres --}}
     <x-dock />
+
+    {{-- Encart « Site mis à jour » (page affichée avec une version antérieure à celle en ligne) --}}
+    @include('layouts._mise-a-jour')
 
     {{-- Tiroir de notifications (ouvert par la cloche de la barre de navigation) --}}
     @if(auth()->check() && auth()->user()->voitNotifications())
