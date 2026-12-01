@@ -81,7 +81,9 @@
                 do { t = .14 + H() * .72; essais++; } while (places.some(q => Math.abs(q - t) < .2) && essais < 12);
                 places.push(t);
                 const x = (i + t) * largeur;
-                boules.push({ x, y: y(x) + R.epaisseur * .3, fil: 2 + H() * 16, rayon: 5 + H() * 4, couleur: BOULES[Math.floor(H() * BOULES.length)] });
+                const boule = { x, y: y(x) + R.epaisseur * .3, fil: 2 + H() * 16, rayon: 5 + H() * 4, couleur: BOULES[Math.floor(H() * BOULES.length)] };
+                // Jamais deux boules l'une sur l'autre (même en se balançant) : celle qui tomberait trop près est retirée.
+                if (!boules.some(b => Math.abs(b.x - x) < 30)) boules.push(boule);
             }
         }
         leds = [];
