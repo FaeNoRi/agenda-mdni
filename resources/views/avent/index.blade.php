@@ -188,7 +188,7 @@
             const W = toile.clientWidth;
             if (!W) return;
             const n = Math.max(3, Math.round(W / ECART)), pas = W / n;
-            const y = x => { const t = ((x % pas) + pas) % pas / pas; return 2 + CREUX * 4 * t * (1 - t); };   // ampoules au creux de chaque feston
+            const y = x => { const t = ((x % pas) + pas) % pas / pas; return CREUX * 4 * t * (1 - t); };   // attaches collées au bandeau, ampoules au creux de chaque feston
 
             // Fil : une cellule par colonne, avec les marches comblées pour qu'il reste continu.
             const dessin = document.createElement('canvas');
