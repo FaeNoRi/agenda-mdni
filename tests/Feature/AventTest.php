@@ -85,6 +85,19 @@ class AventTest extends TestCase
         $this->actingAs($this->user)->postJson('/avent/2/ouvrir')->assertOk();
     }
 
+    public function test_un_service_civique_peut_ouvrir_les_cases_et_choisir_son_theme(): void
+    {
+        $this->le('2026-12-02');
+        $civique = User::factory()->create(['is_civique' => true]);
+
+        $this->actingAs($civique)->get('/avent')->assertOk();
+        $this->actingAs($civique)->postJson('/avent/2/ouvrir')->assertOk()->assertJson(['jour' => 2]);
+        $this->assertSame(1, AventOuverture::where('user_id', $civique->id)->count());
+
+        $this->actingAs($civique)->postJson('/user/saison', ['theme_saison' => 'classique', 'habillage_saison' => 'fixe'])->assertOk();
+        $this->assertSame('classique', $civique->fresh()->theme_saison);
+    }
+
     public function test_une_case_future_reste_fermee(): void
     {
         $this->le('2026-12-09');

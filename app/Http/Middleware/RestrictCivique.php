@@ -21,7 +21,10 @@ class RestrictCivique
         'password.update',
         'user.theme.color',
         'user.mode',
+        'user.saison',
         'export',
+        // Calendrier de l'avent : ouvrir une case n'enregistre que sa propre progression.
+        'avent.ouvrir',
         // Projets & tâches : le Service civique peut changer le statut d'une tâche et commenter.
         // La règle fine (« uniquement là où il est impliqué ») est portée par les politiques
         // TachePolicy / ProjetPolicy, que les contrôleurs doivent interroger.
