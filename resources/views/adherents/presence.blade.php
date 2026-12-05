@@ -77,7 +77,7 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
     .fl-compteur b { display: inline-block; font-size: 20px; color: #fff; }
     .fl-defile { flex: 1; min-height: 0; overflow-y: auto; }
     #teamContainer { display: flex; flex-direction: column; gap: 6px; padding: 12px; }
-    #presentContainer { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 14px; padding: 18px; align-content: start; }
+    #presentContainer { display: grid; grid-template-columns: repeat(auto-fill, minmax(124px, 1fr)); gap: 12px; padding: 16px; align-content: start; }
     .fl-vide { grid-column: 1 / -1; padding: 40px 0; text-align: center; color: var(--fl-muted); }
     #presentContainer:has(.adh-card) .fl-vide { display: none; }
 
@@ -103,7 +103,7 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
                     text-shadow: 0 1px 2px rgba(0, 0, 0, .22); }
     .fl-av.fl-initiales { font-size: 17px; }
     .fl-absent .fl-av.fl-initiales { font-size: 16px; }
-    .fl-tuile-img.fl-initiales { display: flex; width: 100%; height: 100%; font-size: 40px; }
+    .fl-tuile-img.fl-initiales { display: flex; width: 100%; height: 100%; font-size: 32px; }
     .fl-fiche-photo.fl-initiales { font-size: 42px; }
     .fl-dot { position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; background: var(--fl-off); border: 3px solid #fff; }
     .fl-equipe.is-present .fl-dot { background: var(--fl-ok); }
@@ -113,21 +113,23 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
     .fl-equipe:not(.is-present) .fl-nom { color: #667382; }
     .fl-sous { font-size: 12px; color: var(--fl-muted); margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .fl-etat { flex: none; font-size: 12px; font-weight: 600; color: #667382; }
-    .fl-etat::after { content: "Absent·e"; }
+    .fl-etat::after { content: "Absent"; }
     .fl-equipe.is-present .fl-etat { color: #1f7a32; }
-    .fl-equipe.is-present .fl-etat::after { content: "Là"; }
+    .fl-equipe.is-present .fl-etat::after { content: "Présent"; }
     .fl-equipe.is-expire .fl-etat { color: #b42318; }
     .fl-equipe.is-expire .fl-etat::after { content: "Adhésion expirée"; }
 
     /* ---------- Coworkers présents : tuiles ---------- */
-    .fl-tuile { display: flex; flex-direction: column; border-radius: 18px; background: #fff; overflow: hidden; cursor: pointer;
+    /* Tuiles volontairement compactes : on pointe sans s'afficher en grand. */
+    .fl-tuile { display: flex; flex-direction: column; border-radius: 16px; background: #fff; overflow: hidden; cursor: pointer;
                 box-shadow: 0 0 0 2px var(--fl-ok), 0 4px 12px rgba(24, 36, 51, .06); transition: transform .2s var(--fl-ressort), box-shadow .2s; }
     .fl-tuile.is-expire { box-shadow: 0 0 0 2px var(--fl-ko), 0 4px 12px rgba(24, 36, 51, .06); }
-    .fl-tuile:hover { transform: scale(1.03); }
+    .fl-tuile:hover { transform: scale(1.02); }
     .fl-tuile-photo { display: block; aspect-ratio: 4 / 3; background: #e9ecef; }
     .fl-tuile-photo img, .fl-tuile-img { width: 100%; height: 100%; object-fit: cover; object-position: center 30%; display: block; }
-    .fl-tuile-corps { display: flex; flex-direction: column; min-width: 0; padding: 10px 12px 12px; }
-    .fl-tuile .fl-nom { font-weight: 700; }
+    .fl-tuile-corps { display: flex; flex-direction: column; min-width: 0; padding: 8px 10px 10px; }
+    .fl-tuile .fl-nom { font-weight: 700; font-size: 14px; }
+    .fl-tuile .fl-sit { font-size: 10.5px; padding: 1px 7px; }
     /* Mini-badge de situation pro : fond clair et texte à la couleur de la situation (App\Support\Situations). */
     .fl-sit { align-self: flex-start; max-width: 100%; margin-top: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.5;
               color: var(--sit, #475467); color: color-mix(in srgb, var(--sit, #475467) 62%, #000);

@@ -66,6 +66,11 @@ class FloppyLaAffichageTest extends TestCase
         // Absent dans le tiroir.
         $this->assertMatchesRegularExpression('#class="fl-absent adh-card"[^>]*data-nom="Lina CHEVALIER"#', $html);
 
+        // État des membres de l'équipe : « Présent » / « Absent », sans écriture inclusive.
+        $this->assertStringContainsString('.fl-equipe.is-present .fl-etat::after { content: "Présent"; }', $html);
+        $this->assertStringContainsString('.fl-etat::after { content: "Absent"; }', $html);
+        $this->assertStringNotContainsString('Absent·e', $html);
+
         // Mention vie privée dans la fenêtre d'export.
         $this->assertStringContainsString('Les présences sont conservées 2 ans', $html);
     }
