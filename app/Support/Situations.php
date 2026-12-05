@@ -9,17 +9,18 @@ namespace App\Support;
 class Situations
 {
     /**
-     * Couleur par situation — palette provisoire dérivée du bleu MDNI (#0000ff) et du cyan du logo,
-     * à remplacer par les codes exacts de la charte. Texte blanc dessus : contraste ≥ 4,5:1 pour chacune.
+     * Couleur par situation, prise dans la charte graphique MDNI (bleu principal #1d71b8 + couleurs associées).
+     * Couleurs de la charte non attribuées (trop claires sous des initiales blanches) : #f39b9a, #89cbc0, #72c7d6.
+     * Le texte des mini-badges est assombri côté CSS (même teinte) pour rester lisible sur le fond clair.
      */
     public const COULEURS = [
-        'MDNI' => '#0000ff',
-        'Étudiant' => '#0369a1',
-        'Bénévole' => '#0f766e',
-        'Porteur de projet' => '#6d28d9',
-        "Chef d'entreprise" => '#1e3a8a',
-        'Salarié' => '#4338ca',
-        'Particulier' => '#0e7490',
+        'MDNI' => '#1d71b8',
+        'Étudiant' => '#44a1c6',
+        'Bénévole' => '#54b265',
+        'Porteur de projet' => '#797eb3',
+        "Chef d'entreprise" => '#eb5b50',
+        'Salarié' => '#25a1b1',
+        'Particulier' => '#e680b2',
     ];
 
     public const COULEUR_DEFAUT = '#475467';

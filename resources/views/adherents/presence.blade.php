@@ -99,7 +99,8 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
     .fl-av { width: 50px; height: 50px; border-radius: 14px; object-fit: cover; object-position: center 30%; display: block; background: #e9ecef; flex: none; }
     .fl-equipe:not(.is-present) .fl-av { opacity: .55; }
     /* Adhérent sans photo : initiales blanches sur la couleur de sa situation (App\Support\Situations). */
-    .fl-initiales { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; letter-spacing: .02em; user-select: none; }
+    .fl-initiales { display: flex; align-items: center; justify-content: center; color: #fff; font-weight: 700; letter-spacing: .02em; user-select: none;
+                    text-shadow: 0 1px 2px rgba(0, 0, 0, .22); }
     .fl-av.fl-initiales { font-size: 17px; }
     .fl-absent .fl-av.fl-initiales { font-size: 16px; }
     .fl-tuile-img.fl-initiales { display: flex; width: 100%; height: 100%; font-size: 40px; }
@@ -129,7 +130,8 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
     .fl-tuile .fl-nom { font-weight: 700; }
     /* Mini-badge de situation pro : fond clair et texte à la couleur de la situation (App\Support\Situations). */
     .fl-sit { align-self: flex-start; max-width: 100%; margin-top: 5px; padding: 2px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; line-height: 1.5;
-              color: var(--sit, #475467); background: #f1f3f6; background: color-mix(in srgb, var(--sit, #475467) 12%, #fff);
+              color: var(--sit, #475467); color: color-mix(in srgb, var(--sit, #475467) 62%, #000);
+              background: #f1f3f6; background: color-mix(in srgb, var(--sit, #475467) 16%, #fff);
               white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
     .fl-tuile .fl-sit + .fl-sous { margin-top: 4px; }
 
