@@ -38,7 +38,9 @@ $colors = [
 
     /* Décor de Noël : place pour les boules sous la barre (44 px) et pour le bandeau enneigé du bas (84 px). */
     .navbar { position: relative; }
-    html[data-noel="complet"] .main-container, html[data-noel="fixe"] .main-container { height: calc(100vh - 65px - 128px); margin-top: 44px; }
+    html[data-noel="complet"] .main-container, html[data-noel="fixe"] .main-container { height: calc(100vh - 65px - 128px); margin-top: 44px; position: relative; z-index: 1; }
+    /* Le grand sapin est derrière « Coworkers Présents » : la carte devient translucide (les cartes des coworkers restent pleines). */
+    html[data-noel="complet"] .main-container .col-md-8 > .card, html[data-noel="fixe"] .main-container .col-md-8 > .card { background: rgba(255, 255, 255, .55); }
 
     .scrollable {
         height: 100%;

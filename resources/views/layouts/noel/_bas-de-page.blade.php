@@ -110,13 +110,16 @@
     @keyframes noel-scintille { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
     @media (prefers-reduced-motion: reduce) { .noel-sapin .brille { animation: none !important; } }
     @media (max-width: 640px) { .noel-sapin { right: 50%; margin-right: -97px; bottom: 40px; transform: scale(.8); transform-origin: bottom center; } .noel-message { bottom: 8px; } }
-    /* Variante « fixe » (Floppy Là, écran sans défilement) : bandeau bas plus petit, collé au bas de l'écran, sapin à gauche. */
-    .noel-bas.noel-bas--fixe { position: fixed; left: 0; right: 0; bottom: 0; height: 84px; margin-top: 0; z-index: 5; }
+    /* Variante « fixe » (Floppy Là, écran sans défilement) : bandeau bas collé au bas de l'écran, sous le contenu,
+       et grand sapin posé sur la neige, en arrière-plan de la colonne de droite (les cartes laissent voir à travers). */
+    .noel-bas.noel-bas--fixe { position: fixed; left: 0; right: 0; bottom: 0; height: 84px; margin-top: 0; z-index: 0; overflow: visible; }
     /* Fond de page blanc sur le Floppy Là : neige légèrement bleutée pour rester visible. */
     .noel-bas--fixe .noel-sol { height: 26px; background: #edf2f8; border-top-color: #dbe4ee; }
     .noel-bas--fixe .noel-bosses i { background: #edf2f8; }
     .noel-bas--fixe .noel-bosses { bottom: 26px; }
-    .noel-bas--fixe .noel-sapin { right: auto; left: 24px; bottom: 10px; margin-right: 0; transform: scale(.5); transform-origin: bottom left; }
+    /* Près du bord droit, juste à gauche du bouton « Se connecter » (qui le cacherait sinon). */
+    .noel-bas--fixe .noel-sapin { right: 200px; left: auto; bottom: 14px; margin-right: 0; height: min(26vh, 200px); width: calc(min(26vh, 200px) * 194 / 153); transform: none; }
+    @media (max-width: 767px) { .noel-bas--fixe .noel-sapin { right: auto; left: 12px; height: 17vh; width: calc(17vh * 194 / 153); } }
     .noel-bas--fixe .noel-message { bottom: 5px; font-size: 12px; }
     #noelNeige { position: fixed; inset: 0; z-index: 1020; pointer-events: none; display: none; image-rendering: pixelated; }
 </style>
