@@ -130,7 +130,8 @@ class FloppyLaAffichageTest extends TestCase
 
         // Texte d'accueil à la place du nom de l'outil.
         $this->assertStringContainsString('Bienvenue à la MDNI', $html);
-        $this->assertStringContainsString('Bonjour, ravis de vous voir parmi nous', $html);
+        $this->assertStringContainsString('Ravis de vous voir parmi nous !', $html);
+        $this->assertStringNotContainsString('Bonjour, ravis', $html);
         $this->assertStringNotContainsString('fl-marque-nom', $html);
 
         // Synchronisation : même rendu.

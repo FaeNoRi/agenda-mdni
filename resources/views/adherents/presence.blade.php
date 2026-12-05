@@ -281,7 +281,7 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
         <span class="fl-logo-fond{{ $themeLa['sombre'] ? ' fg-sombre' : '' }}"><x-application-logo class="fl-logo" /></span>
         <span class="fl-accueil">
             <span class="fl-accueil-titre">Bienvenue à la MDNI</span>
-            <span class="fl-accueil-sous" id="flSalut">{{ now()->hour >= 18 ? 'Bonsoir' : 'Bonjour' }}, ravis de vous voir parmi nous !</span>
+            <span class="fl-accueil-sous">Ravis de vous voir parmi nous !</span>
         </span>
     </a>
 
@@ -1227,10 +1227,8 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
     (function horloge() {
         const h = document.getElementById('flHeure');
         const d = document.getElementById('flDate');
-        const salut = document.getElementById('flSalut');
         const maj = () => {
             const now = new Date();
-            if (salut) salut.textContent = (now.getHours() >= 18 ? 'Bonsoir' : 'Bonjour') + ', ravis de vous voir parmi nous !';
             if (h) h.textContent = now.toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit' });
             if (d) d.textContent = now.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long' });
         };
