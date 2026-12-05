@@ -147,23 +147,7 @@ return [
         Illuminate\Validation\ValidationServiceProvider::class,
         Illuminate\View\ViewServiceProvider::class,
 
-        LaravelLang\Actions\Plugin::class,
-        LaravelLang\Actions\ServiceProvider::class,
-        LaravelLang\Attributes\Plugin::class,
-        LaravelLang\Attributes\ServiceProvider::class,
-        LaravelLang\Config\ServiceProvider::class,
-        LaravelLang\HttpStatuses\Plugin::class,
-        LaravelLang\HttpStatuses\ServiceProvider::class,
-        LaravelLang\Lang\Plugin::class,
-        LaravelLang\Lang\ServiceProvider::class,
-        LaravelLang\Locales\ServiceProvider::class,
-        LaravelLang\Models\ServiceProvider::class,
-        LaravelLang\MoonShine\Plugin::class,
-        LaravelLang\MoonShine\ServiceProvider::class,
-        LaravelLang\Publisher\ServiceProvider::class,
-        LaravelLang\Routes\ServiceProvider::class,
-        LaravelLang\StarterKits\Plugin::class,
-        LaravelLang\StarterKits\ServiceProvider::class,
+        // laravel-lang (publication des traductions) : outil de développement uniquement, les fichiers sont déjà dans lang/fr.
 
         Carbon\Laravel\ServiceProvider::class,
         Termwind\Laravel\TermwindServiceProvider::class,
@@ -210,7 +194,7 @@ return [
         'URL'       => Illuminate\Support\Facades\URL::class,
         'Validator' => Illuminate\Support\Facades\Validator::class,
         'View'      => Illuminate\Support\Facades\View::class,
-        'DataTables' =>Yajra\DataTables\DataTablesServiceProvider::class,
+        'DataTables' => Yajra\DataTables\Facades\DataTables::class,
         'Excel'     => Maatwebsite\Excel\Facades\Excel::class,
     ],
 
