@@ -96,7 +96,6 @@ class PresenceController extends Controller
             'nom_adh'       => $validated['nom_adh'],
             'situation_adh' => $validated['situation_adh'],
             'dom_adh'       => $validated['dom_adh'],
-            'type_adh'      => '',
             'date_adh'      => $validated['date_adh'],
             'isCGU'         => (bool)($validated['isCGU'] ?? false),
             'isPresent'     => (bool)($validated['isPresent'] ?? false),

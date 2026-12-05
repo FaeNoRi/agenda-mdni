@@ -16,7 +16,6 @@ class Adherents extends Model
         'situation_adh',
         'dom_adh',
         'photo_adh',
-        'type_adh',
         'date_adh',
         'isCGU',
         'isPresent',

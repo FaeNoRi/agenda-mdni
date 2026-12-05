@@ -17,7 +17,6 @@ class PresenceControllerTest extends TestCase
             'nom_adh' => 'DUPONT Jean',
             'situation_adh' => 'Étudiant',
             'dom_adh' => 'Calais',
-            'type_adh' => '',
             'date_adh' => now(),
             'isCGU' => true,
             'isPresent' => false,
@@ -71,5 +70,47 @@ class PresenceControllerTest extends TestCase
 
         $response->assertStatus(422)->assertJson(['success' => false]);
         $this->assertDatabaseHas('adherents', ['isPresent' => true]);
+    }
+
+    /**
+     * Régression : la table `adherents` de production n'a pas de colonne `type_adh` ;
+     * l'ajout d'un adhérent ne doit pas tenter de l'écrire (SQLSTATE 42S22).
+     */
+    public function test_adherents_table_has_no_type_adh_column(): void
+    {
+        $this->assertFalse(\Illuminate\Support\Facades\Schema::hasColumn('adherents', 'type_adh'));
+    }
+
+    public function test_presence_page_can_add_an_adherent(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/presence/adherents', [
+            'nom_adh' => 'BEN BASSOU Hajar',
+            'situation_adh' => 'Étudiant',
+            'dom_adh' => 'Informatique',
+            'date_adh' => '2026-12-31',
+            'isCGU' => 1,
+            'isPresent' => 1,
+        ]);
+
+        $response->assertRedirect()->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('adherents', ['nom_adh' => 'BEN BASSOU Hajar', 'isPresent' => true]);
+    }
+
+    public function test_adherents_crud_can_add_an_adherent(): void
+    {
+        $user = User::factory()->create();
+
+        $response = $this->actingAs($user)->post('/adherents', [
+            'nom_adh' => 'MARTIN Léa',
+            'situation_adh' => 'Salariée',
+            'dom_adh' => 'Calais',
+            'date_adh' => '2026-12-31',
+            'isCGU' => 1,
+        ]);
+
+        $response->assertRedirect(route('adherents.index'))->assertSessionHasNoErrors();
+        $this->assertDatabaseHas('adherents', ['nom_adh' => 'MARTIN Léa']);
     }
 }
