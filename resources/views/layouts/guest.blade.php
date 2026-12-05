@@ -1,5 +1,9 @@
 <!DOCTYPE html>
-<html lang="{{ str_replace('_', '-', app()->getLocale()) }}">
+@php
+    // Floppy Là : même décor de saison que le Floppy Bord (les pages de connexion restent sobres).
+    $noelGuest = Route::is('presence') && auth()->check() && \App\Support\Saison::noelActif() ? \App\Support\Saison::habillage(auth()->user()) : 'off';
+@endphp
+<html lang="{{ str_replace('_', '-', app()->getLocale()) }}"@if($noelGuest !== 'off') data-noel="{{ $noelGuest }}"@endif>
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">

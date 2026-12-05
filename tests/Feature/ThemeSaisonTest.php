@@ -118,4 +118,24 @@ class ThemeSaisonTest extends TestCase
             ->assertSee('data-habillage-saison="discret" aria-pressed="true"', false)
             ->assertSee('Habillage de la saison');
     }
+
+    public function test_le_floppy_la_a_le_meme_decor_pendant_les_fetes(): void
+    {
+        $user = User::factory()->create();
+
+        Carbon::setTestNow(Carbon::parse('2026-12-10 10:00:00'));
+        $html = $this->actingAs($user)->get('/presence')->assertOk()->getContent();
+        $this->assertMatchesRegularExpression('/<html[^>]*data-noel="complet"/', $html);
+        $this->assertStringContainsString('<canvas id="noelGuirlande"', $html, 'guirlande sous la barre');
+        $this->assertStringContainsString('class="noel-flocons-nav"', $html, 'flocons dans la barre');
+        $this->assertStringContainsString('noel-bas noel-bas--fixe', $html, 'sapin et sol enneigé en bandeau fixe');
+        $this->assertStringContainsString('id="noelNeige"', $html, 'neige qui tombe');
+
+        // Hors saison, ou avec le thème « Classique » : aucun décor.
+        Carbon::setTestNow(Carbon::parse('2026-11-30 10:00:00'));
+        $this->assertStringNotContainsString('noelGuirlande', $this->actingAs($user)->get('/presence')->getContent());
+        Carbon::setTestNow(Carbon::parse('2026-12-10 10:00:00'));
+        $user->update(['theme_saison' => 'classique']);
+        $this->assertStringNotContainsString('noelGuirlande', $this->actingAs($user->fresh())->get('/presence')->getContent());
+    }
 }

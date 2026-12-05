@@ -1,5 +1,7 @@
 <!-- resources/views/presence.blade.php -->
 @php
+// Décor de saison (même habillage que le Floppy Bord, selon le « Thème du site » du compte connecté).
+$noelLa = \App\Support\Saison::noelActif() ? \App\Support\Saison::habillage(auth()->user()) : 'off';
 
 $colors = [
 'MDNI' => 'info',
@@ -11,6 +13,11 @@ $colors = [
 'Particulier' => 'warning',
 ];
 @endphp
+
+@if($noelLa !== 'off')
+    {{-- Posé tout de suite : la barre est affichée avant le gabarit (qui le pose aussi sur <html>). --}}
+    <script>document.documentElement.setAttribute('data-noel', @json($noelLa));</script>
+@endif
 
 <style>
     html,
@@ -28,6 +35,10 @@ $colors = [
     .main-container {
         height: calc(100vh - 65px); /* hauteur de l’écran - la navbar */
     }
+
+    /* Décor de Noël : place pour les boules sous la barre (44 px) et pour le bandeau enneigé du bas (84 px). */
+    .navbar { position: relative; }
+    html[data-noel="complet"] .main-container, html[data-noel="fixe"] .main-container { height: calc(100vh - 65px - 128px); margin-top: 44px; }
 
     .scrollable {
         height: 100%;
@@ -116,7 +127,9 @@ $colors = [
             </button>
         </div>
     </div>
+    @if($noelLa !== 'off')@include('layouts.noel._flocons-nav')@endif
 </div>
+@if($noelLa !== 'off')@include('layouts.noel._guirlande')@endif
 
 {{-- Contenu principal --}}
 <x-guest-layout>
@@ -379,6 +392,13 @@ $colors = [
             </form>
         </div>
     </div>
+
+    {{-- Sol enneigé, sapin, cadeaux et neige : bandeau fixe en bas de l'écran (la page ne défile pas). --}}
+    @if($noelLa !== 'off')
+        @push('scripts')
+            @include('layouts.noel._bas-de-page', ['fixe' => true])
+        @endpush
+    @endif
 </x-guest-layout>
 
 {{-- Offcanvas : Adhérents absents --}}

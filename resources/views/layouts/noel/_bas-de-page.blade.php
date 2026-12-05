@@ -101,19 +101,27 @@
 <style>
     .noel-bas { position: relative; display: none; height: 190px; margin-top: -16px; overflow: hidden; pointer-events: none; }
     html[data-noel="complet"] .noel-bas, html[data-noel="fixe"] .noel-bas { display: block; }
-    .noel-sol { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: var(--c-surface); border-top: 1px solid var(--c-bord); }
+    .noel-sol { position: absolute; left: 0; right: 0; bottom: 0; height: 46px; background: var(--c-surface, #fff); border-top: 1px solid var(--c-bord, #e6e7e9); }
     .noel-bosses { position: absolute; left: 0; right: 0; bottom: 46px; display: flex; align-items: flex-end; }
-    .noel-bosses i { flex: 1; background: var(--c-surface); }
+    .noel-bosses i { flex: 1; background: var(--c-surface, #fff); }
     .noel-sapin { position: absolute; right: 8%; bottom: 30px; width: 194px; height: 153px; }
-    .noel-message { position: absolute; left: 0; right: 0; bottom: 13px; text-align: center; font-size: 13px; color: var(--c-muted); }
+    .noel-message { position: absolute; left: 0; right: 0; bottom: 13px; text-align: center; font-size: 13px; color: var(--c-muted, #6c7a91); }
     html[data-noel="complet"] .noel-sapin .brille { animation: noel-scintille 1.6s ease-in-out infinite; }
     @keyframes noel-scintille { 0%, 100% { opacity: 1; } 50% { opacity: .4; } }
     @media (prefers-reduced-motion: reduce) { .noel-sapin .brille { animation: none !important; } }
     @media (max-width: 640px) { .noel-sapin { right: 50%; margin-right: -97px; bottom: 40px; transform: scale(.8); transform-origin: bottom center; } .noel-message { bottom: 8px; } }
+    /* Variante « fixe » (Floppy Là, écran sans défilement) : bandeau bas plus petit, collé au bas de l'écran, sapin à gauche. */
+    .noel-bas.noel-bas--fixe { position: fixed; left: 0; right: 0; bottom: 0; height: 84px; margin-top: 0; z-index: 5; }
+    /* Fond de page blanc sur le Floppy Là : neige légèrement bleutée pour rester visible. */
+    .noel-bas--fixe .noel-sol { height: 26px; background: #edf2f8; border-top-color: #dbe4ee; }
+    .noel-bas--fixe .noel-bosses i { background: #edf2f8; }
+    .noel-bas--fixe .noel-bosses { bottom: 26px; }
+    .noel-bas--fixe .noel-sapin { right: auto; left: 24px; bottom: 10px; margin-right: 0; transform: scale(.5); transform-origin: bottom left; }
+    .noel-bas--fixe .noel-message { bottom: 5px; font-size: 12px; }
     #noelNeige { position: fixed; inset: 0; z-index: 1020; pointer-events: none; display: none; image-rendering: pixelated; }
 </style>
 
-<div class="noel-bas">
+<div class="noel-bas{{ !empty($fixe) ? ' noel-bas--fixe' : '' }}">
     <div class="noel-bosses" aria-hidden="true">
         @for($i = 0; $i < 40; $i++)<i style="height: {{ $bosses[$i % 10] }}px;"></i>@endfor
     </div>
