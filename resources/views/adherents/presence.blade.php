@@ -83,8 +83,9 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
 
     /* Décor de Noël : place pour les boules sous la barre (44 px) et pour le bandeau enneigé du bas (84 px). */
     html[data-noel="complet"] .main-container, html[data-noel="fixe"] .main-container { height: calc(100vh - 84px - 128px); margin-top: 44px; position: relative; z-index: 1; }
-    /* Le grand sapin est derrière « Coworkers présents » : le panneau devient translucide (les tuiles restent pleines). */
-    html[data-noel="complet"] .fl-panneau-presents, html[data-noel="fixe"] .fl-panneau-presents { background: rgba(255, 255, 255, .6); }
+    /* Le grand sapin est derrière « Coworkers présents » (la page ne défile pas : rien ne doit être masqué) : le panneau, presque opaque,
+       le laisse deviner en transparence ; les tuiles restent pleines. */
+    html[data-noel="complet"] .fl-panneau-presents, html[data-noel="fixe"] .fl-panneau-presents { background: rgba(255, 255, 255, .84); }
     /* Fond de page gris clair : neige blanche ; sapin décalé à gauche du bouton « Se connecter », plus large qu'avant. */
     .noel-bas--fixe .noel-sol, .noel-bas--fixe .noel-bosses i { background: #fff !important; }
     .noel-bas--fixe .noel-sol { border-top-color: #dbe4ee !important; }
