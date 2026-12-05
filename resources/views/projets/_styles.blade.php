@@ -1,4 +1,5 @@
 {{-- Styles propres à Projets & tâches (pas de build front en production : CSS dans la vue). --}}
+@push('styles')
 <style>
     [x-cloak] { display: none !important; }
     .pt-carre { position: relative; display: inline-flex; align-items: center; justify-content: center; flex: none; border-radius: 6px; color: #fff; cursor: default; }
@@ -144,3 +145,4 @@
 
     @media (max-width: 576px) { .pt-meta { grid-template-columns: 1fr; } .pt-kpi { width: calc(50% - 5px); padding: 8px 10px; } }
 </style>
+@endpush

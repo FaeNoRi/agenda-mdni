@@ -22,6 +22,14 @@ $habillageNoel = \App\Support\Saison::habillage(auth()->user());
     <link rel="preconnect" href="https://fonts.bunny.net">
     <link href="https://fonts.bunny.net/css?family=figtree:400,500,600&display=swap" rel="stylesheet">
 
+    {{-- Avant tout affichage : signale que JavaScript est actif. Les boutons repris par le menu flottant (dock / speed dial)
+         sont masqués dès le premier rendu, au lieu d'apparaître puis disparaître une fois les scripts de fin de page chargés. --}}
+    <script>document.documentElement.classList.add('js');</script>
+    <style>
+        html.js [data-dock-plus], html.js [data-dock-filtres], html.js .js-nav-bell { display: none !important; }
+        [x-cloak] { display: none !important; }
+    </style>
+
     {{-- Vite --}}
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
@@ -138,6 +146,10 @@ $habillageNoel = \App\Support\Saison::habillage(auth()->user());
         @endif
     </div>
 
+    {{-- Menu flottant : « + » contextuel, notifications, filtres. Placé avant les scripts externes (bloquants) :
+         il s'affiche dès le premier rendu, sans attendre jQuery, DataTables, FullCalendar… (il n'en dépend pas). --}}
+    <x-dock />
+
     {{-- jQuery (chargé une seule fois) --}}
     <script src="https://code.jquery.com/jquery-3.7.1.min.js"></script>
 
@@ -182,9 +194,6 @@ $habillageNoel = \App\Support\Saison::habillage(auth()->user());
             }
         }, timeoutDuration);
     </script>
-
-    {{-- Menu flottant : « + » contextuel, notifications, filtres --}}
-    <x-dock />
 
     {{-- Encart « Site mis à jour » (page affichée avec une version antérieure à celle en ligne) --}}
     @include('layouts._mise-a-jour')

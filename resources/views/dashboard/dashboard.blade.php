@@ -1,4 +1,6 @@
-<!-- resources/views/dashboard.blade.php -->
+{{-- Styles du tableau de bord : poussés dans le <head> du layout. Écrits avant <x-app-layout> sans @push, ils sortaient
+     avant le <!DOCTYPE> et la page passait en mode quirks. --}}
+@push('styles')
 <style>
     .offcanvas-backdrop {
         opacity: 0.5;
@@ -203,6 +205,7 @@
         border-radius: 4px;
     }
 </style>
+@endpush
 
 <x-app-layout>
     <x-slot name="header">
