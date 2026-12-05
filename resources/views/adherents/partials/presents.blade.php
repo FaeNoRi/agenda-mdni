@@ -1,3 +1,5 @@
+{{-- Floppy Là — grille « Coworkers présents » : une tuile par personne (contour vert, rouge si adhésion expirée).
+     Rendu au chargement (presence.blade.php) et par /presence/partials (synchronisation) : garder makePresentCardHTML() (JS) identique. --}}
 @php
   use Carbon\Carbon;
   $colors = [
@@ -15,28 +17,23 @@
   @php
     $clr = $colors[$adh->situation_adh] ?? 'gray';
     $isExpired = $adh->date_adh && Carbon::today()->gt($adh->date_adh);
-    $borderClass = $isExpired ? 'border-danger-thick' : 'border-success-thick';
+    $photo = $adh->photo_adh ? asset($adh->photo_adh) : '';
   @endphp
-  <div class="col adh-card"
+  <div class="fl-tuile adh-card is-present{{ $isExpired ? ' is-expire' : '' }}" role="button" tabindex="0"
        data-id="{{ $adh->id }}"
        data-nom="{{ $adh->nom_adh }}"
        data-situation="{{ $adh->situation_adh }}"
        data-dom="{{ $adh->dom_adh }}"
        data-date="{{ $adh->date_adh ? $adh->date_adh->format('Y-m-d') : '' }}"
-       data-photo="{{ $adh->photo_adh ? asset($adh->photo_adh) : asset('assets/img/default-avatar.png') }}"
+       data-photo="{{ $photo }}"
        data-present="1"
        data-cgu="{{ $adh->isCGU ? 1 : 0 }}"
        data-color="{{ $clr }}">
-    <div class="card text-center shadow-sm">
-      <div class="card-body p-3">
-        <img src="{{ asset($adh->photo_adh ?? 'assets/img/default-avatar.png') }}"
-             class="avatar avatar-xl mb-2 rounded-circle {{ $borderClass }}" alt="photo">
-        <h3 class="fw-bold mb-0">{{ $adh->nom_adh }}</h3>
-        <small class="text-muted">
-          <span class="badge bg-{{ $clr }}-lt text-{{ $clr }}">{{ $adh->situation_adh }}</span>
-          - {{ $adh->dom_adh }}
-        </small>
-      </div>
-    </div>
+    <span class="fl-tuile-photo">@include('adherents.partials._avatar', ['classe' => 'fl-tuile-img'])</span>
+    <span class="fl-tuile-corps">
+      <span class="fl-nom">{{ $adh->nom_adh }}</span>
+      @if($adh->situation_adh)<span class="fl-sit" style="--sit: {{ \App\Support\Situations::couleur($adh->situation_adh) }};">{{ $adh->situation_adh }}</span>@endif
+      @if($adh->dom_adh)<span class="fl-sous">{{ $adh->dom_adh }}</span>@endif
+    </span>
   </div>
 @endforeach

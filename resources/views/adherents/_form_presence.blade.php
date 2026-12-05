@@ -40,11 +40,9 @@
         </div>
 
         <div class="col-md-6 mb-3">
-            <div class="alert-danger text-danger">
-                <label class="form-label">Mot de passe administrateur</label>
-                <input type="password" name="admin_password" class="form-control" required>
-                <small id="adminPasswordHelp" class="text-danger-lt">Obligatoire pour valider la modification.</small>
-            </div>
+            <label class="form-label">Mot de passe administrateur</label>
+            <input type="password" name="admin_password" class="form-control" required>
+            <small id="adminPasswordHelp" class="form-hint">Obligatoire pour valider la modification.</small>
         </div>
 
         <div class="col-12 d-flex flex-wrap gap-4 px-3 mt-2">
@@ -63,7 +61,7 @@
     </div>
 
     <div class="text-end mt-4">
-        <button id="formSubmitBtn" type="submit" class="btn btn-info d-inline-flex align-items-center">
+        <button id="formSubmitBtn" type="submit" class="btn btn-primary d-inline-flex align-items-center">
             <svg id="iconEdit" xmlns="http://www.w3.org/2000/svg" width="24" height="24"
                 viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                 stroke-linecap="round" stroke-linejoin="round"

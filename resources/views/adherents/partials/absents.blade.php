@@ -1,3 +1,6 @@
+{{-- Floppy Là — tiroir « Liste des adhérents » (absents) : une ligne touchable par personne.
+     Rendu au chargement (presence.blade.php) et par /presence/partials (synchronisation) : garder makeAbsentLiHTML() (JS) identique.
+     Rangé par nom de famille, une rubrique par première lettre (reconstruite côté JS par regrouperAbsents()). --}}
 @php
 $colors = [
 'MDNI' => 'info',
@@ -10,14 +13,23 @@ $colors = [
 ];
 @endphp
 
-@forelse($absents as $adh)
+@php
+  $absentsTries = $absents->sortBy(fn ($a) => \App\Support\NomsAdherents::cleTri($a->nom_adh), SORT_NATURAL)->values();
+  $lettrePrec = null;
+@endphp
+@forelse($absentsTries as $adh)
   @php
+    $lettre = \App\Support\NomsAdherents::lettre($adh->nom_adh);
     $clr   = $colors[$adh->situation_adh] ?? 'gray';
-    $photo = $adh->photo_adh ? asset($adh->photo_adh) : asset('assets/img/default-avatar.png');
+    $photo = $adh->photo_adh ? asset($adh->photo_adh) : '';
     $blob  = mb_strtolower($adh->nom_adh.' '.$adh->situation_adh.' '.$adh->dom_adh, 'UTF-8');
   @endphp
+  @if($lettre !== $lettrePrec)
+    <li class="fl-lettre" aria-hidden="true">{{ $lettre }}</li>
+    @php $lettrePrec = $lettre; @endphp
+  @endif
 
-  <li class="list-group-item adh-card" role="button"
+  <li class="fl-absent adh-card" role="button" tabindex="0"
       data-id="{{ $adh->id }}"
       data-nom="{{ $adh->nom_adh }}"
       data-situation="{{ $adh->situation_adh }}"
@@ -28,17 +40,12 @@ $colors = [
       data-cgu="{{ $adh->isCGU ? 1 : 0 }}"
       data-color="{{ $clr }}"
       data-searchblob="{{ $blob }}">
-    <div class="d-flex align-items-center py-2 gap-2">
-      <span class="avatar flex-shrink-0" style="background-image:url('{{ $photo }}'); width:3rem; height:3rem;"></span>
-      <div class="min-w-0">
-        <div class="fw-semibold text-truncate">{{ $adh->nom_adh }}</div>
-        <div class="text-muted small text-truncate">
-          <span class="badge bg-{{ $clr }}-lt text-{{ $clr }}">{{ $adh->situation_adh }}</span>
-          — {{ $adh->dom_adh }}
-        </div>
-      </div>
-    </div>
+    @include('adherents.partials._avatar', ['classe' => 'fl-av'])
+    <span class="fl-txt">
+      <span class="fl-nom">{{ $adh->nom_adh }}</span>
+      <span class="fl-sous">{{ $adh->situation_adh }}{{ $adh->dom_adh ? ' · '.$adh->dom_adh : '' }}</span>
+    </span>
   </li>
 @empty
-  <li class="list-group-item text-muted">Aucun absent 🎉</li>
+  <li class="fl-absent-vide">Aucun absent 🎉</li>
 @endforelse
