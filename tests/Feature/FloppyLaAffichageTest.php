@@ -173,4 +173,25 @@ class FloppyLaAffichageTest extends TestCase
             );
         }
     }
+
+    public function test_le_floppy_la_propose_de_retablir_le_plein_ecran_apres_15_s_sans_interaction(): void
+    {
+        $user = User::factory()->create();
+
+        $html = $this->actingAs($user)->get('/presence')->assertOk()->getContent();
+
+        // Avis masqué au chargement, script d'armement sur 15 s, déclenché par un geste (exigence des navigateurs).
+        $this->assertMatchesRegularExpression('#<div class="fl-plein-ecran" id="fl-plein-ecran"[^>]*hidden>#', $html);
+        $this->assertStringContainsString('Plein écran désactivé', $html);
+        $this->assertStringContainsString('const DELAI_MS = 15000;', $html);
+        $this->assertStringContainsString('racine.requestFullscreen()', $html);
+        $this->assertStringContainsString("document.addEventListener('pointerup', surGeste, true);", $html);
+    }
+
+    public function test_le_plein_ecran_automatique_ne_concerne_que_le_floppy_la(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/dashboard')->assertOk()->assertDontSee('fl-plein-ecran', false);
+    }
 }

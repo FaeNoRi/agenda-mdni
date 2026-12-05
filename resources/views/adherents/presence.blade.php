@@ -267,6 +267,12 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
             animation-duration: .01s !important; animation-delay: 0s !important; animation-iteration-count: 1 !important; }
         .fl-modale.fade .modal-dialog, .fl-seg-ind, .fl-tuile, #offcanvasAbsents { transition-duration: .01s !important; }
     }
+    /* ---------- Plein écran : invitation discrète après 15 s d'inactivité hors plein écran ---------- */
+    .fl-plein-ecran { position: fixed; left: 50%; bottom: 28px; transform: translateX(-50%); z-index: 1090; display: flex; align-items: center; gap: 12px;
+        padding: 12px 22px; border-radius: 999px; background: rgba(24, 36, 51, .88); color: #fff; font-size: 15px; line-height: 1.3;
+        box-shadow: 0 8px 24px rgba(24, 36, 51, .25); pointer-events: none; }
+    .fl-plein-ecran[hidden] { display: none; }
+    .fl-plein-ecran small { display: block; opacity: .75; font-size: 13px; }
 </style>
 
 {{-- Barre du haut : logo à gauche, horloge au centre, actions à droite (mêmes emplacements qu'avant). --}}
@@ -490,6 +496,12 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
             @include('adherents.partials.absents')
         </ul>
     </div>
+</div>
+
+{{-- Plein écran : affiché après 15 s sans interaction hors plein écran ; la prochaine action le rétablit (script en bas). --}}
+<div class="fl-plein-ecran" id="fl-plein-ecran" role="status" aria-live="polite" hidden>
+    <svg xmlns="http://www.w3.org/2000/svg" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8v-2a2 2 0 0 1 2 -2h2"/><path d="M4 16v2a2 2 0 0 0 2 2h2"/><path d="M16 4h2a2 2 0 0 1 2 2v2"/><path d="M16 20h2a2 2 0 0 0 2 -2v-2"/></svg>
+    <span>Plein écran désactivé<small>Il sera rétabli à la prochaine action sur l'écran.</small></span>
 </div>
 
 @include('adherents.modale')
@@ -1610,4 +1622,53 @@ $nbEquipeLa = $equipe->where('isPresent', true)->count();
         poll(); // premier tir
     })();
 
+</script>
+
+<script>
+    // Plein écran du Floppy Là. Le navigateur n'autorise le plein écran qu'à la suite d'un geste de l'utilisateur :
+    // après 15 s sans interaction hors plein écran, on affiche un avis et la prochaine action (toucher, clic, touche) le rétablit.
+    (() => {
+        const DELAI_MS = 15000;
+        const avis = document.getElementById('fl-plein-ecran');
+        const racine = document.documentElement;
+        if (!avis || !racine.requestFullscreen) return;
+
+        let minuteur = null;
+        let arme = false;
+
+        // Plein écran de la page (API) ou du navigateur (F11 : la fenêtre occupe tout l'écran).
+        const enPleinEcran = () => !!document.fullscreenElement
+            || (window.innerHeight >= screen.height - 1 && window.innerWidth >= screen.width - 1);
+
+        function desarmer() {
+            arme = false;
+            avis.hidden = true;
+        }
+
+        function relancer() {
+            clearTimeout(minuteur);
+            minuteur = setTimeout(() => {
+                if (!document.hidden && !enPleinEcran()) { arme = true; avis.hidden = false; }
+            }, DELAI_MS);
+        }
+
+        function surGeste(e) {
+            // Échap / F11 : l'utilisateur veut quitter ou gère lui-même le plein écran.
+            if (arme && !(e.type === 'keydown' && (e.key === 'Escape' || e.key === 'F11')) && !enPleinEcran()) {
+                racine.requestFullscreen().catch(() => {});
+            }
+            desarmer();
+            relancer();
+        }
+
+        // pointerup et keydown donnent au navigateur l'« activation utilisateur » requise (souris comme écran tactile).
+        document.addEventListener('pointerup', surGeste, true);
+        document.addEventListener('keydown', surGeste, true);
+        ['pointermove', 'wheel'].forEach(t => document.addEventListener(t, () => { if (!arme) relancer(); }, { capture: true, passive: true }));
+        document.addEventListener('fullscreenchange', () => { desarmer(); relancer(); });
+        window.addEventListener('resize', () => { if (enPleinEcran()) desarmer(); relancer(); });
+        document.addEventListener('visibilitychange', () => { if (!document.hidden) relancer(); });
+
+        relancer();
+    })();
 </script>
