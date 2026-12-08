@@ -54,4 +54,22 @@ class EventCardColorTest extends TestCase
 
         $this->assertStringContainsString('bg-success-lt text-success', $html);
     }
+
+    public function test_cancelled_event_actions_button_is_white_not_outline_dark(): void
+    {
+        $this->event('Annule');
+        $html = $this->cards();
+
+        $this->assertStringContainsString('class="btn btn-md btn-actions-annule btn-icon"', $html);
+        $this->assertStringNotContainsString('class="btn btn-md btn-outline-dark', $html);
+    }
+
+    public function test_other_types_keep_the_type_colored_actions_button(): void
+    {
+        $this->event('Atelier');
+        $html = $this->cards();
+
+        $this->assertStringContainsString('class="btn btn-md btn-outline-success btn-icon"', $html);
+        $this->assertStringNotContainsString('class="btn btn-md btn-actions-annule', $html);
+    }
 }

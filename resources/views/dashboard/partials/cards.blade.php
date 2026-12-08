@@ -18,6 +18,20 @@ $grouped = $events->groupBy(fn($e) => $e->date_heure_debut->format('Y-m-d'))->so
             animation: none;
         }
     }
+    /* Bouton « … » d'un événement annulé : l'en-tête est sombre plein (bg-dark, texte blanc) ;
+       btn-outline-dark y devenait invisible en mode sombre → texte et contour blancs, comme le titre. */
+    .card .btn.btn-actions-annule {
+        --tblr-btn-color: #fff;
+        --tblr-btn-border-color: #fff;
+        --tblr-btn-hover-color: #fff;
+        --tblr-btn-hover-bg: rgba(255, 255, 255, .15);
+        --tblr-btn-hover-border-color: #fff;
+        --tblr-btn-active-color: #fff;
+        --tblr-btn-active-bg: rgba(255, 255, 255, .25);
+        --tblr-btn-active-border-color: #fff;
+        color: #fff;
+        border-color: #fff;
+    }
     .date-badge-popover .popover-body {
         text-align: center;
     }
