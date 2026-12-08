@@ -71,6 +71,10 @@ class FloppyLaAffichageTest extends TestCase
         $this->assertStringContainsString('.fl-etat::after { content: "Absent"; }', $html);
         $this->assertStringNotContainsString('Absent·e', $html);
 
+        // Cadre photo des tuiles fixe (4:3 par padding-top, image en absolu) : une photo en portrait n'agrandit plus la ligne.
+        $this->assertStringContainsString('.fl-tuile-photo { position: relative; display: block; height: 0; padding-top: 75%; overflow: hidden;', $html);
+        $this->assertStringNotContainsString('aspect-ratio: 4 / 3', $html);
+
         // Mention vie privée dans la fenêtre d'export.
         $this->assertStringContainsString('Les présences sont conservées 2 ans', $html);
     }
