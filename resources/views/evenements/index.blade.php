@@ -19,6 +19,8 @@
         </div>
         @endif
 
+        @include('partials.alerte-erreurs')
+
         <div class="card shadow-sm border rounded">
             <div class="card-body">
                 <div class="table-responsive" style="overflow-x: hidden;">

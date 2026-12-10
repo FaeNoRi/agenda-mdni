@@ -266,6 +266,8 @@
 
 
     <div class="container mx-auto py-4 px-4">
+        @include('partials.alerte-erreurs')
+
         {{-- Arrivée depuis une notification : l'affichage est limité aux événements concernés --}}
         @if($ciblesEvenements->isNotEmpty())
             <div class="alert alert-info d-flex flex-wrap align-items-center gap-2 py-2" role="status" data-cible-evenements>

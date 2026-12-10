@@ -166,6 +166,28 @@ class EvenementRecurrentTest extends TestCase
         $this->assertSame(0, Evenements::count());
     }
 
+    public function test_un_enregistrement_refuse_s_affiche_en_alerte(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->from(route('dashboard'))->followingRedirects()
+            ->post(route('evenements.store'), $this->payload([
+                'recurrent' => '1', 'frequence' => 'semaine', 'recurrence_fin' => '2027-01-01',
+            ]))
+            ->assertOk()
+            ->assertSee('data-alerte-erreurs', false)
+            ->assertSee("L'enregistrement n'a pas abouti.", false)
+            ->assertSee('La fin de la récurrence doit être postérieure à la première date.');
+
+        $this->actingAs($user)->from(route('evenements.index'))->followingRedirects()
+            ->post(route('evenements.store'), $this->payload(['nom_event' => '']))
+            ->assertOk()
+            ->assertSee('data-alerte-erreurs', false);
+
+        // Sans erreur, pas d'alerte.
+        $this->actingAs($user)->get(route('dashboard'))->assertOk()->assertDontSee('data-alerte-erreurs', false);
+    }
+
     public function test_modifier_une_seule_occurrence(): void
     {
         $user = User::factory()->create();
