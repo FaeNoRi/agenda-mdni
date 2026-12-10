@@ -29,6 +29,10 @@ commit + push sur `main`, puis **donner la liste exacte des fichiers à envoyer 
 fournir le SQL équivalent (phpMyAdmin) et rappeler de l'appliquer **avant** l'envoi des fichiers. Ne pas toucher à
 `.vscode/sftp.json` / upload automatique (supprimé volontairement).
 
+Une fois l'envoi FTP confirmé par l'utilisateur, poser un tag annoté local `livraison-AAAA-MM-JJ` sur le commit livré :
+la liste de la livraison suivante se calcule depuis ce tag (`git diff --name-status <tag>..HEAD`). Aucun tag avant le
+2026-12-10 : pour la première livraison, demander à l'utilisateur le commit de la dernière livraison.
+
 ## Conventions et pièges propres au projet
 
 - **Couleur de thème par utilisateur** : `users.theme` → `--tblr-primary` (`layouts/app.blade.php`). Utiliser `btn-primary` /
