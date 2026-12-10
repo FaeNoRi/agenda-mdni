@@ -71,9 +71,13 @@ class SendEventEmailService
      * @param  array|null  $before  snapshot() pris avant une modification : permet de distinguer les personnes
      *                              déjà concernées, ajoutées ou retirées, et de lister ce qui a changé.
      *
+     * @param  Collection|null $occurrences  Série (événement récurrent) : toutes les occurrences concernées,
+     *                              $event compris. Un seul e-mail par personne, qui liste les dates, et un .ics
+     *                              qui les contient toutes.
+     *
      * N'échoue jamais : un problème d'envoi ne doit pas faire échouer la sauvegarde de l'événement.
      */
-    public function send($event, string $mode = self::CREATED, ?array $before = null): void
+    public function send($event, string $mode = self::CREATED, ?array $before = null, ?Collection $occurrences = null): void
     {
         try {
             $event->load(['users', 'salles']);
@@ -109,7 +113,7 @@ class SendEventEmailService
             $changes = ($mode === self::UPDATED && $before) ? $this->changes($before, $this->snapshot($event)) : [];
 
             foreach ($plan as [$users, $situation]) {
-                $this->sendTo($users, $event, $situation, $changes);
+                $this->sendTo($users, $event, $situation, $changes, $occurrences);
             }
         } catch (\Throwable $e) {
             Log::error('Erreur notification événement : ' . $e->getMessage());
@@ -168,8 +172,10 @@ class SendEventEmailService
         return $start->format('H:i') . ' – ' . $end->format('H:i');
     }
 
-    private function sendTo(Collection $users, $event, string $situation, array $changes): void
+    private function sendTo(Collection $users, $event, string $situation, array $changes, ?Collection $occurrences = null): void
     {
+        $occurrences = ($occurrences && $occurrences->count() > 1) ? $occurrences->sortBy('date_heure_debut')->values() : null;
+
         if ($users->isEmpty()) {
             return;
         }
@@ -178,35 +184,38 @@ class SendEventEmailService
             ? IcsBuilder::METHOD_CANCEL
             : IcsBuilder::METHOD_PUBLISH;
 
-        $icsContent = $this->ics->build($event, $method);
+        $icsContent = $this->ics->build($occurrences ?? $event, $method);
 
         foreach ($users as $user) {
             try {
-                $this->sendEmail($user->email, $event, $icsContent, $situation, $changes);
+                $this->sendEmail($user->email, $event, $icsContent, $situation, $changes, $occurrences);
             } catch (\Throwable $e) {
                 Log::error("Erreur envoi mail événement à {$user->email} : " . $e->getMessage());
             }
         }
     }
 
-    private function subject($event, string $situation): string
+    private function subject($event, string $situation, ?Collection $occurrences = null): string
     {
+        $suffixe = $occurrences ? ' (' . $occurrences->count() . ' dates)' : '';
+
         return match ($situation) {
-            self::UPDATED => "Événement modifié : {$event->nom_event}",
-            self::CANCELLED => "Événement annulé : {$event->nom_event}",
-            self::REMOVED => "Vous n'êtes plus affecté(e) : {$event->nom_event}",
-            self::REINSTATED => "Événement rétabli : {$event->nom_event}",
-            default => "Nouvel événement : {$event->nom_event}",
+            self::UPDATED => "Événement modifié : {$event->nom_event}{$suffixe}",
+            self::CANCELLED => "Événement annulé : {$event->nom_event}{$suffixe}",
+            self::REMOVED => "Vous n'êtes plus affecté(e) : {$event->nom_event}{$suffixe}",
+            self::REINSTATED => "Événement rétabli : {$event->nom_event}{$suffixe}",
+            default => "Nouvel événement : {$event->nom_event}{$suffixe}",
         };
     }
 
-    private function sendEmail($to, $event, $icsContent, string $situation, array $changes): void
+    private function sendEmail($to, $event, $icsContent, string $situation, array $changes, ?Collection $occurrences = null): void
     {
         $htmlContent = view('emails.event-notification', [
             'event' => $event,
             'color' => $this->getColor($event->type_event),
             'mode' => $situation,
             'changes' => $changes,
+            'occurrences' => $occurrences,
         ])->render();
 
         $response = Http::timeout(10)->withHeaders([
@@ -219,7 +228,7 @@ class SendEventEmailService
                 'email' => config('services.brevo.sender_email'),
             ],
             'to' => [['email' => $to]],
-            'subject' => $this->subject($event, $situation),
+            'subject' => $this->subject($event, $situation, $occurrences),
             'htmlContent' => $htmlContent,
             'attachment' => [[
                 'name' => 'event.ics',

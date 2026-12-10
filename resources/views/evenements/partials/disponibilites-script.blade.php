@@ -43,8 +43,9 @@
     }
 
     function checkDisponibilites() {
-        const debutInput = document.querySelector('[name="date_heure_debut"]');
-        const finInput = document.querySelector('[name="date_heure_fin"]');
+        // Champ actif uniquement : en « Journée entière », les dates partent de champs cachés.
+        const debutInput = document.querySelector('[name="date_heure_debut"]:not(:disabled)');
+        const finInput = document.querySelector('[name="date_heure_fin"]:not(:disabled)');
 
         if (!debutInput || !finInput) return;
 

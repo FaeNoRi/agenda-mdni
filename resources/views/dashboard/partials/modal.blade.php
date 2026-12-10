@@ -79,6 +79,9 @@
                 @else
                     {{ $event->date_heure_debut->format('H:i') }} – {{ $event->date_heure_fin->format('H:i') }}
                 @endif
+                @if($event->serie)
+                    <p class="mb-0 mt-1 small text-muted">Récurrent : {{ mb_strtolower($event->serie->libelle()) }}</p>
+                @endif
         </div>
         <div class="row col-md-9" style="margin:auto;">
             @foreach([

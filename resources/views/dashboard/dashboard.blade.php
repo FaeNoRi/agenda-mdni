@@ -331,6 +331,16 @@
                     </div>
                     <div class="modal-body">
                         <p id="deleteModalText">Voulez-vous vraiment supprimer cet événement ?</p>
+                        <div id="deletePorteeSerie" class="d-none">
+                            <label class="form-check">
+                                <input type="radio" class="form-check-input" name="portee" value="occurrence" checked>
+                                <span class="form-check-label">Cet événement uniquement</span>
+                            </label>
+                            <label class="form-check mb-0">
+                                <input type="radio" class="form-check-input" name="portee" value="suivantes">
+                                <span class="form-check-label">Cet événement et les suivants</span>
+                            </label>
+                        </div>
                     </div>
                     <div class="modal-footer">
                         <button type="button" class="btn btn-link link-secondary" data-bs-dismiss="modal">Annuler</button>
@@ -531,10 +541,13 @@
             });
         }
 
-        function confirmEvenementDelete(id, nom) {
+        function confirmEvenementDelete(id, nom, enSerie = false) {
             closeFiltersThen(() => {
                 const form = document.getElementById('deleteEvenementForm');
                 form.action = `/evenements/${id}`;
+                // Occurrence d'un événement récurrent : choix « uniquement / et les suivants ».
+                document.getElementById('deletePorteeSerie').classList.toggle('d-none', !enSerie);
+                form.querySelector('input[name="portee"][value="occurrence"]').checked = true;
                 document.getElementById('deleteModalText').innerText = `Confirmer la suppression de "${nom}" ?`;
                 const modal = new bootstrap.Modal(document.getElementById('deleteConfirmModal'));
                 modal.show();

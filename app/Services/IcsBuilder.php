@@ -4,6 +4,7 @@ namespace App\Services;
 
 use App\Models\Evenements;
 use Carbon\Carbon;
+use Illuminate\Support\Collection;
 
 /**
  * Génère un fichier iCalendar (RFC 5545 / iTIP RFC 5546) pour un événement.
@@ -18,17 +19,35 @@ class IcsBuilder
 
     private const SEQUENCE_BASE = 1735689600; // 2025-01-01 00:00 UTC
 
-    public function build(Evenements $event, string $method = self::METHOD_PUBLISH): string
+    /**
+     * @param Evenements|Collection<Evenements> $events  Un événement, ou les occurrences d'un événement
+     *        récurrent : un VEVENT par occurrence, chacun avec son propre UID (modifiable à l'unité).
+     */
+    public function build(Evenements|Collection $events, string $method = self::METHOD_PUBLISH): string
     {
-        $cancelled = $method === self::METHOD_CANCEL;
-        $now = Carbon::now('UTC');
-
         $lines = [
             'BEGIN:VCALENDAR',
             'VERSION:2.0',
             'PRODID:-//MDNI Calaisis//Floppy Bord//FR',
             'CALSCALE:GREGORIAN',
             'METHOD:' . $method,
+        ];
+
+        foreach (($events instanceof Evenements ? collect([$events]) : $events) as $event) {
+            array_push($lines, ...$this->veventLines($event, $method));
+        }
+
+        $lines[] = 'END:VCALENDAR';
+
+        return implode("\r\n", array_map([$this, 'fold'], $lines)) . "\r\n";
+    }
+
+    private function veventLines(Evenements $event, string $method): array
+    {
+        $cancelled = $method === self::METHOD_CANCEL;
+        $now = Carbon::now('UTC');
+
+        $lines = [
             'BEGIN:VEVENT',
             'UID:' . self::uid($event),
             'DTSTAMP:' . $now->format('Ymd\THis\Z'),
@@ -62,9 +81,8 @@ class IcsBuilder
         }
 
         $lines[] = 'END:VEVENT';
-        $lines[] = 'END:VCALENDAR';
 
-        return implode("\r\n", array_map([$this, 'fold'], $lines)) . "\r\n";
+        return $lines;
     }
 
     public static function uid(Evenements $event): string

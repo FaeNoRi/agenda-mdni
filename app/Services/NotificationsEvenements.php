@@ -29,8 +29,19 @@ class NotificationsEvenements
      * @param string     $mode   SendEventEmailService::CREATED, UPDATED ou CANCELLED (suppression)
      * @param array|null $before snapshot() pris avant une modification
      */
-    public function envoyer(Evenements $evenement, string $mode, ?array $before, ?User $par): void
+    /** Mention ajoutée au contexte pour une série (« 12 dates, jusqu'au 30 juin 2027 »), sinon null. */
+    private ?string $mentionSerie = null;
+
+    /**
+     * @param Collection|null $occurrences événement récurrent : occurrences concernées ($evenement compris),
+     *                                     une seule notification qui en donne le nombre
+     */
+    public function envoyer(Evenements $evenement, string $mode, ?array $before, ?User $par, ?Collection $occurrences = null): void
     {
+        $this->mentionSerie = ($occurrences && $occurrences->count() > 1)
+            ? $occurrences->count()." dates, jusqu'au ".Carbon::parse($occurrences->max('date_heure_debut'))->locale('fr')->translatedFormat('j F Y')
+            : null;
+
         rescue(function () use ($evenement, $mode, $before, $par) {
             $evenement->load(['users', 'salles']);
             $actuels = $this->participants($evenement->users->pluck('id')->all());
@@ -100,7 +111,7 @@ class NotificationsEvenements
         $salles = $evenement->salles->where('id', '!=', 0)->pluck('nom_salle')->join(', ');
         $contexte = '**'.$evenement->nom_event.'**'
             .($detail ? ' '.$detail : '')
-            .' · '.$quand.($salles ? ' · '.$salles : '');
+            .' · '.$quand.($this->mentionSerie ? ' · '.$this->mentionSerie : '').($salles ? ' · '.$salles : '');
 
         $this->notifier->envoyer($ids, $type, [
             'titre' => $titre,

@@ -41,6 +41,7 @@ class Evenements extends Model
         'auteur',
         'date_heure_debut',
         'date_heure_fin',
+        'serie_id',
     ];
 
     /** Filtres rapides du tableau de bord (cumulables) : 'participe', 'objets', 'photos'. */
@@ -172,6 +173,12 @@ class Evenements extends Model
         }
 
         return null;
+    }
+
+    /** Série d'événements récurrents dont cet événement est une occurrence (null sinon). */
+    public function serie()
+    {
+        return $this->belongsTo(EvenementSerie::class, 'serie_id');
     }
 
     public function users()

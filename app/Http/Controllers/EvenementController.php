@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use Carbon\Carbon;
 use App\Models\Evenements;
+use App\Models\EvenementSerie;
 use App\Models\Salles;
 use App\Models\User;
 use App\Models\Materiels;
@@ -12,7 +13,9 @@ use App\Models\Conge;
 use App\Models\ChangementHoraire;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
+use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 use Yajra\DataTables\Facades\DataTables;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Auth;
@@ -391,6 +394,7 @@ class EvenementController extends Controller
             'prendre_photos' => false,
             'date_heure_debut' => $debut->format('Y-m-d\TH:i'),
             'date_heure_fin'   => $fin->format('Y-m-d\TH:i'),
+            ...$this->champsDateEtRecurrence(null),
 
             'animateurs' => $animateurs->pluck('id')->toArray() ?: [],
 
@@ -457,7 +461,35 @@ class EvenementController extends Controller
             'objets.*' => 'nullable|integer',
             'etat' => 'nullable|array',
             'etat.*' => 'nullable|in:A faire,Fait',
+            'journee_entiere' => 'nullable|boolean',
+            'recurrent' => 'nullable|boolean',
+            'frequence' => 'nullable|required_if:recurrent,1|in:' . implode(',', array_keys(EvenementSerie::FREQUENCES)),
+            'recurrence_fin' => 'nullable|required_if:recurrent,1|date_format:Y-m-d|after:date_heure_debut',
+            'portee' => 'nullable|in:occurrence,suivantes',
+        ], [
+            'frequence.required_if' => 'Choisissez la fréquence de la récurrence.',
+            'recurrence_fin.required_if' => 'Indiquez jusqu\'à quand l\'événement se répète.',
+            'recurrence_fin.after' => 'La fin de la récurrence doit être postérieure à la première date.',
         ]);
+
+        // « Journée entière » : une seule date, enregistrée 00:00 → 00:00 (convention de l'application,
+        // voir Evenements::estJourneeEntiere). Le formulaire l'envoie déjà ainsi ; on le garantit ici.
+        $data['journee_entiere'] = $request->boolean('journee_entiere');
+        if ($data['journee_entiere']) {
+            $jour = Carbon::parse($data['date_heure_debut'])->format('Y-m-d');
+            $data['date_heure_debut'] = $jour . 'T00:00';
+            $data['date_heure_fin'] = $jour . 'T00:00';
+        }
+
+        $data['recurrent'] = $request->boolean('recurrent');
+        $data['portee'] = $data['portee'] ?? 'occurrence';
+
+        if ($data['recurrent']
+            && Carbon::parse($data['recurrence_fin'])->gt(Carbon::parse($data['date_heure_debut'])->addYears(EvenementSerie::DUREE_MAX_ANNEES))) {
+            throw ValidationException::withMessages([
+                'recurrence_fin' => 'Une récurrence ne peut pas dépasser ' . EvenementSerie::DUREE_MAX_ANNEES . ' ans.',
+            ]);
+        }
 
         // Champs facultatifs à l'écran mais NOT NULL en base : un champ vidé ne doit pas faire échouer l'enregistrement.
         $data['nbpart'] = $data['nbpart'] ?? 0;
@@ -533,21 +565,124 @@ class EvenementController extends Controller
         return false;
     }
 
+    /** Champs « Journée entière » / « Événement récurrent » du formulaire. */
+    private function champsDateEtRecurrence(?Evenements $evenement, bool $copie = false): array
+    {
+        $debut = $evenement?->date_heure_debut ?? now();
+        $serie = (!$copie && $evenement) ? $evenement->serie : null;
+
+        return [
+            // Une seule date à l'écran : uniquement pour une journée entière sur un seul jour
+            // (une journée entière sur plusieurs jours garde ses deux champs).
+            'journee_entiere' => $evenement
+                && $evenement->estJourneeEntiere()
+                && $evenement->date_heure_debut->isSameDay($evenement->date_heure_fin),
+            'date_jour' => $debut->format('Y-m-d'),
+            'recurrent' => (bool) $serie,
+            'en_serie' => (bool) $serie,
+            'serie_libelle' => $serie?->libelle(),
+            'portee' => 'occurrence',
+            'frequence' => $serie->frequence ?? 'semaine',
+            'recurrence_fin' => $serie?->date_fin->format('Y-m-d') ?? '',
+        ];
+    }
+
+    /**
+     * Crée ou met à jour les occurrences qui suivent $modele dans $serie (mêmes informations,
+     * animateurs, salles, matériels et objets ; même horaire et même durée), en réutilisant
+     * dans l'ordre les occurrences $existantes. Renvoie [toutes les occurrences, y compris $modele ;
+     * occurrences existantes devenues superflues (à supprimer)].
+     */
+    private function propagerSerie(Evenements $modele, EvenementSerie $serie, Collection $existantes, array $data): array
+    {
+        $duree = $modele->date_heure_debut->diff($modele->date_heure_fin);
+        $debuts = array_slice(EvenementSerie::debuts($modele->date_heure_debut, $serie->frequence, $serie->date_fin), 1);
+        $champs = Arr::except(Arr::only($data, $modele->getFillable()), ['date_heure_debut', 'date_heure_fin', 'serie_id']);
+
+        $occurrences = collect([$modele]);
+
+        foreach (array_values($debuts) as $i => $debut) {
+            $occurrence = $existantes->get($i) ?? new Evenements();
+
+            // Objets : à préparer pour chaque occurrence, sauf ceux déjà prêts pour celle-ci.
+            $etatsAvant = $occurrence->exists
+                ? $occurrence->objets->mapWithKeys(fn ($o) => [$o->id => $o->pivot->etat])
+                : collect();
+            $etats = array_map(
+                fn ($id) => ($etatsAvant[$id] ?? null) === 'Fait' ? 'Fait' : 'A faire',
+                $data['objets'] ?? []
+            );
+
+            $occurrence->fill($champs);
+            $occurrence->date_heure_debut = $debut;
+            $occurrence->date_heure_fin = $debut->copy()->add($duree);
+            $occurrence->serie_id = $serie->id;
+            $occurrence->save();
+
+            $this->syncRelations($occurrence, array_merge($data, ['etat' => $etats]));
+            $occurrences->push($occurrence);
+        }
+
+        return [$occurrences, $existantes->slice(count($debuts))->values()];
+    }
+
+    /**
+     * Supprime des événements (relations comprises) après avoir retiré des agendas ceux qui
+     * n'étaient pas déjà annulés : un seul e-mail récapitulatif par personne.
+     */
+    private function supprimerEvenements(Collection $evenements, ?\App\Models\User $par): void
+    {
+        $actifs = $evenements->reject(fn (Evenements $e) => $e->isCancelled())->values();
+
+        if ($actifs->isNotEmpty()) {
+            app(SendEventEmailService::class)->send($actifs->first(), SendEventEmailService::CANCELLED, null, $actifs);
+            app(NotificationsEvenements::class)->envoyer($actifs->first(), SendEventEmailService::CANCELLED, null, $par, $actifs);
+        }
+
+        $seriesIds = $evenements->pluck('serie_id')->filter()->unique();
+
+        DB::transaction(function () use ($evenements, $seriesIds) {
+            foreach ($evenements as $evenement) {
+                $evenement->users()->detach();
+                $evenement->salles()->detach();
+                $evenement->materiels()->detach();
+                $evenement->objets()->detach();
+                $evenement->delete();
+            }
+
+            // Série vidée de toutes ses occurrences : plus rien à rattacher.
+            EvenementSerie::whereIn('id', $seriesIds)->whereDoesntHave('evenements')->delete();
+        });
+    }
+
     public function store(Request $request)
     {
         $data = $this->validateEvent($request);
 
         try {
             $evenement = null; // ➜ à rendre accessible hors de la transaction
+            $occurrences = null;
 
-            DB::transaction(function () use ($data, &$evenement) {
+            DB::transaction(function () use ($data, &$evenement, &$occurrences) {
                 $evenement = Evenements::create($data);
                 $this->syncRelations($evenement, $data);
+                $occurrences = collect([$evenement]);
+
+                // Événement récurrent : chaque occurrence est créée comme un événement à part entière.
+                if ($data['recurrent']) {
+                    $serie = EvenementSerie::create([
+                        'frequence' => $data['frequence'],
+                        'date_fin' => $data['recurrence_fin'],
+                        'created_by' => $data['auteur'],
+                    ]);
+                    $evenement->update(['serie_id' => $serie->id]);
+                    [$occurrences] = $this->propagerSerie($evenement, $serie, collect(), $data);
+                }
             });
 
-            // ✅ Envoi d’email une fois la transaction réussie
-            app(SendEventEmailService::class)->send($evenement, SendEventEmailService::CREATED);
-            app(NotificationsEvenements::class)->envoyer($evenement, SendEventEmailService::CREATED, null, $request->user());
+            // ✅ Envoi d’email une fois la transaction réussie (un seul récapitulatif pour une série)
+            app(SendEventEmailService::class)->send($evenement, SendEventEmailService::CREATED, null, $occurrences);
+            app(NotificationsEvenements::class)->envoyer($evenement, SendEventEmailService::CREATED, null, $request->user(), $occurrences);
 
         } catch (\Throwable $e) {
             Log::error("Erreur store() Evenement: " . $e->getMessage());
@@ -595,6 +730,7 @@ class EvenementController extends Controller
                                     ->format('Y-m-d\TH:i') ?? '',
             'date_heure_fin'   => optional($evenement->date_heure_fin)
                                     ->format('Y-m-d\TH:i') ?? '',
+            ...$this->champsDateEtRecurrence($evenement),
 
             'animateurs' => $animateurs->pluck('id')->toArray() ?: [],
 
@@ -634,8 +770,13 @@ class EvenementController extends Controller
         // État avant modification : sert à savoir qui est ajouté/retiré et ce qui a changé (mail).
         $before = app(SendEventEmailService::class)->snapshot($evenement);
 
+        // Occurrence d'une série : « cet événement uniquement » ou « cet événement et les suivants ».
+        $portee = $evenement->serie_id ? $data['portee'] : 'occurrence';
+        $occurrences = collect([$evenement]);
+        $superflues = collect();
+
         try {
-            DB::transaction(function () use ($evenement, $data) {
+            DB::transaction(function () use ($evenement, $data, $before, $portee, &$occurrences, &$superflues) {
                 // « Dernière modification par / le » : uniquement si quelque chose a réellement changé,
                 // y compris une simple relation (animateur, salle, matériel, état d'un objet), qui ne
                 // touche aucune colonne de l'événement et ne mettait donc pas updated_at à jour.
@@ -647,10 +788,17 @@ class EvenementController extends Controller
                     // save() n'écrit rien si seules les relations ont changé (même auteur) : touch() date la modification
                     $evenement->isDirty() ? $evenement->save() : $evenement->touch();
                 }
+
+                [$occurrences, $superflues] = $this->appliquerRecurrence($evenement, $data, $before, $portee);
             });
 
-            app(SendEventEmailService::class)->send($evenement, SendEventEmailService::UPDATED, $before);
-            app(NotificationsEvenements::class)->envoyer($evenement, SendEventEmailService::UPDATED, $before, $request->user());
+            app(SendEventEmailService::class)->send($evenement, SendEventEmailService::UPDATED, $before, $occurrences);
+            app(NotificationsEvenements::class)->envoyer($evenement, SendEventEmailService::UPDATED, $before, $request->user(), $occurrences);
+
+            // Occurrences qui n'ont plus lieu d'être (récurrence raccourcie ou retirée).
+            if ($superflues->isNotEmpty()) {
+                $this->supprimerEvenements($superflues, $request->user());
+            }
 
         } catch (\Throwable $e) {
             Log::error("Erreur update() Evenement: " . $e->getMessage());
@@ -671,26 +819,96 @@ class EvenementController extends Controller
         return redirect()->back()->with('success', 'Événement modifié avec succès.');
     }
 
+    /**
+     * Récurrence après modification de $evenement (déjà enregistré). Renvoie
+     * [occurrences concernées (pour l'e-mail récapitulatif), occurrences à supprimer].
+     */
+    private function appliquerRecurrence(Evenements $evenement, array $data, array $before, string $portee): array
+    {
+        $rien = [collect([$evenement]), collect()];
+        $serie = $evenement->serie;
+
+        // Événement simple
+        if (!$serie) {
+            if (!$data['recurrent']) {
+                return $rien;
+            }
+            $serie = EvenementSerie::create([
+                'frequence' => $data['frequence'],
+                'date_fin' => $data['recurrence_fin'],
+                'created_by' => $data['auteur'],
+            ]);
+            $evenement->update(['serie_id' => $serie->id]);
+
+            return $this->propagerSerie($evenement, $serie, collect(), $data);
+        }
+
+        // « Cet événement uniquement » : la série ne change pas ; décocher « récurrent » l'en détache.
+        if ($portee === 'occurrence') {
+            if (!$data['recurrent']) {
+                $evenement->update(['serie_id' => null]);
+            }
+
+            return $rien;
+        }
+
+        // « Cet événement et les suivants »
+        $suivantes = Evenements::with('objets')
+            ->where('serie_id', $serie->id)
+            ->where('id', '!=', $evenement->id)
+            ->where('date_heure_debut', '>', $before['start'])
+            ->orderBy('date_heure_debut')
+            ->get();
+        $estPremiere = !Evenements::where('serie_id', $serie->id)
+            ->where('id', '!=', $evenement->id)
+            ->where('date_heure_debut', '<', $before['start'])
+            ->exists();
+
+        // La partie précédente de la série s'arrête la veille.
+        if (!$estPremiere) {
+            $serie->update(['date_fin' => $before['start']->copy()->subDay()->toDateString()]);
+        }
+
+        if (!$data['recurrent']) {
+            $evenement->update(['serie_id' => null]);
+            if ($estPremiere) {
+                $serie->delete();
+            }
+
+            return [collect([$evenement]), $suivantes];
+        }
+
+        $attributs = ['frequence' => $data['frequence'], 'date_fin' => $data['recurrence_fin']];
+        if ($estPremiere) {
+            $serie->update($attributs);
+        } else {
+            $serie = EvenementSerie::create($attributs + ['created_by' => $data['auteur']]);
+            $evenement->update(['serie_id' => $serie->id]);
+        }
+
+        return $this->propagerSerie($evenement, $serie, $suivantes, $data);
+    }
+
     public function destroy(Request $request, Evenements $evenement)
     {
 
         $dateFiltre = Carbon::parse($evenement->date_heure_debut)->toDateString();
 
-        // Avant suppression (les animateurs sont encore rattachés) : retire l'événement des agendas.
-        // (inutile si l'événement était déjà passé au type "Annulé" : l'annulation a déjà été envoyée)
-        if (!in_array($evenement->type_event, ['Annule', 'Annulé'], true)) {
-            app(SendEventEmailService::class)->send($evenement, SendEventEmailService::CANCELLED);
-            app(NotificationsEvenements::class)->envoyer($evenement, SendEventEmailService::CANCELLED, null, $request->user());
+        // Occurrence d'une série : « cet événement et les suivants » supprime aussi les occurrences suivantes.
+        $cibles = $evenement->serie_id && $request->input('portee') === 'suivantes'
+            ? Evenements::where('serie_id', $evenement->serie_id)
+                ->where('date_heure_debut', '>=', $evenement->date_heure_debut)
+                ->orderBy('date_heure_debut')
+                ->get()
+            : collect([$evenement]);
+
+        // Avant suppression (les animateurs sont encore rattachés) : retire les événements des agendas
+        // (sauf ceux déjà passés au type "Annulé" : l'annulation a déjà été envoyée).
+        $this->supprimerEvenements($cibles, $request->user());
+
+        if ($evenement->serie_id && $request->input('portee') === 'suivantes' && $evenement->serie) {
+            $evenement->serie->update(['date_fin' => $evenement->date_heure_debut->copy()->subDay()->toDateString()]);
         }
-
-        DB::transaction(function () use ($evenement) {
-            $evenement->users()->detach();
-            $evenement->salles()->detach();
-            $evenement->materiels()->detach();
-            $evenement->objets()->detach();
-
-            $evenement->delete();
-        });
 
         if ($request->input('source') === 'dashboard') {
             return redirect()
@@ -1071,6 +1289,8 @@ class EvenementController extends Controller
 
             'date_heure_debut' => optional($evenement->date_heure_debut)->format('Y-m-d\TH:i') ?? '',
             'date_heure_fin' => optional($evenement->date_heure_fin)->format('Y-m-d\TH:i') ?? '',
+            // Une copie est un événement simple : elle ne rejoint pas la série de l'original.
+            ...$this->champsDateEtRecurrence($evenement, copie: true),
 
             'animateurs' => $evenement->users->pluck('id')->toArray(),
 

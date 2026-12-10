@@ -21,7 +21,7 @@
 <button
     type="button"
     class="btn btn-sm btn-danger"
-    onclick="confirmEvenementDelete({{ $evenement->id }}, @js($evenement->nom_event))"
+    onclick="confirmEvenementDelete({{ $evenement->id }}, @js($evenement->nom_event), {{ $evenement->serie_id ? 'true' : 'false' }})"
 >
     Supprimer
 </button>

@@ -75,7 +75,14 @@ $font = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif";
     <tr><td style="padding:22px 28px 0;">
         <table role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0" style="border-top:1px solid #e5e7eb; font-size:14px; color:#212529; {{ $inactive ? 'opacity:.75;' : '' }}">
             <tr><td style="padding:16px 0 4px; font-weight:600;">Date</td></tr>
+            @if(!empty($occurrences) && $occurrences->count() > 1)
+            <tr><td style="padding:0 0 14px; color:#495057;">
+                Événement récurrent, {{ $occurrences->count() }} dates · {{ $timeText }}<br>
+                {{ $occurrences->map(fn ($o) => \Carbon\Carbon::parse($o->date_heure_debut)->locale('fr')->translatedFormat('D j M Y'))->join(', ') }}
+            </td></tr>
+            @else
             <tr><td style="padding:0 0 14px; color:#495057;">{{ $dateText }}<br>{{ $timeText }}</td></tr>
+            @endif
             <tr><td style="padding:0 0 4px; font-weight:600;">Animateur(s)</td></tr>
             <tr><td style="padding:0 0 14px; color:#495057;">{{ $event->users->pluck('name')->join(', ') ?: 'Non précisé' }}</td></tr>
             <tr><td style="padding:0 0 4px; font-weight:600;">Salle(s)</td></tr>

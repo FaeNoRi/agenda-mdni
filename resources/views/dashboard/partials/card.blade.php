@@ -49,7 +49,7 @@
                     </li>
                     @if(auth()->user()->is_admin)
                     <li>
-                        <button class="dropdown-item text-danger" onclick="confirmEvenementDelete({{ $event->id }}, '{{ addslashes($event->nom_event) }}')">
+                        <button class="dropdown-item text-danger" onclick="confirmEvenementDelete({{ $event->id }}, '{{ addslashes($event->nom_event) }}', {{ $event->serie_id ? 'true' : 'false' }})">
                             Supprimer
                         </button>
                     </li>

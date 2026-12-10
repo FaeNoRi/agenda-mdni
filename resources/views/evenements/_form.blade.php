@@ -2,10 +2,56 @@
 
 <form method="POST" action="{{ $route }}" data-event-id="{{ $evenement->id ?? '' }}" x-data='() => ({
         step: 1,
-        form: @json($formData)
+        form: @json($formData),
+        premiereDate() {
+            return this.form.journee_entiere ? this.form.date_jour : (this.form.date_heure_debut || "").slice(0, 10);
+        },
+        resumeRecurrence() {
+            const debut = this.premiereDate(), fin = this.form.recurrence_fin;
+            if (!debut || !fin || fin < debut) return "";
+            const pas = { semaine: [0, 7], deux_semaines: [0, 14], mois: [1, 0], annee: [12, 0] }[this.form.frequence] || [0, 7];
+            const d0 = new Date(debut + "T12:00"), limite = new Date(fin + "T23:59");
+            let n = 0;
+            for (let i = 0; i < 200; i++) {
+                const d = new Date(d0);
+                if (pas[0]) {
+                    d.setDate(1); d.setMonth(d.getMonth() + pas[0] * i);
+                    const dernier = new Date(d.getFullYear(), d.getMonth() + 1, 0).getDate();
+                    d.setDate(Math.min(d0.getDate(), dernier));
+                } else {
+                    d.setDate(d.getDate() + pas[1] * i);
+                }
+                if (d > limite) break;
+                n++;
+            }
+            return n + " date" + (n > 1 ? "s" : "") + " au total.";
+        }
     })' x-init="
         if (form.animateurs.length === 0) form.animateurs.push('');
         if (form.salles.length === 0) form.salles.push({ id: '' });
+
+        const verifier = () => $nextTick(() => typeof checkDisponibilites === 'function' && checkDisponibilites());
+        // Journée entière : la date unique reprend celle du début, et la reporte sur les champs date-heure
+        // (on retrouve les horaires d'origine en décochant).
+        $watch('form.journee_entiere', (oui) => {
+            if (oui && form.date_heure_debut) form.date_jour = form.date_heure_debut.slice(0, 10);
+            verifier();
+        });
+        $watch('form.date_jour', (jour) => {
+            if (!jour) return;
+            form.date_heure_debut = jour + (form.date_heure_debut || 'T09:00').slice(10);
+            form.date_heure_fin = jour + (form.date_heure_fin || 'T10:00').slice(10);
+            verifier();
+        });
+        // Récurrence cochée sans date de fin : trois mois par défaut.
+        $watch('form.recurrent', (oui) => {
+            const debut = premiereDate();
+            if (oui && debut && (!form.recurrence_fin || form.recurrence_fin <= debut)) {
+                const d = new Date(debut + 'T12:00');
+                d.setMonth(d.getMonth() + 3);
+                form.recurrence_fin = d.toISOString().slice(0, 10);
+            }
+        });
     ">
 
     @csrf
@@ -173,16 +219,83 @@
 
     {{-- ÉTAPE 2 – Réservation & Affectations --}}
     <div x-show="step === 2" x-cloak>
-        {{-- Date/heure début/fin --}}
-        <div class="row g-2 mb-3">
+        {{-- Options de date : journée entière / récurrence --}}
+        <div class="d-flex flex-wrap gap-4 mb-2">
+            <label class="form-check mb-0">
+                <input type="hidden" name="journee_entiere" value="0">
+                <input type="checkbox" class="form-check-input" name="journee_entiere" value="1" x-model="form.journee_entiere">
+                <span class="form-check-label">Journée entière</span>
+            </label>
+            <label class="form-check mb-0">
+                <input type="hidden" name="recurrent" value="0">
+                <input type="checkbox" class="form-check-input" name="recurrent" value="1" x-model="form.recurrent">
+                <span class="form-check-label">Événement récurrent</span>
+            </label>
+        </div>
+
+        {{-- Date/heure début/fin (les champs inactifs ne sont pas envoyés) --}}
+        <div class="row g-2 mb-3" x-show="!form.journee_entiere">
             <div class="col-md-6">
                 <label class="form-label">Date et heure de début *</label>
-                <input type="datetime-local" name="date_heure_debut" class="form-control" x-model="form.date_heure_debut" required>
+                <input type="datetime-local" name="date_heure_debut" class="form-control" x-model="form.date_heure_debut" :disabled="form.journee_entiere" :required="!form.journee_entiere">
             </div>
             <div class="col-md-6">
                 <label class="form-label">Date et heure de fin *</label>
-                <input type="datetime-local" name="date_heure_fin" class="form-control" x-model="form.date_heure_fin" required>
+                <input type="datetime-local" name="date_heure_fin" class="form-control" x-model="form.date_heure_fin" :disabled="form.journee_entiere" :required="!form.journee_entiere">
             </div>
+        </div>
+
+        {{-- Journée entière : une seule date ; début et fin envoyés à 00:00 (convention « journée entière ») --}}
+        <div class="row g-2 mb-3" x-show="form.journee_entiere" x-cloak>
+            <div class="col-md-6">
+                <label class="form-label">Date *</label>
+                <input type="date" class="form-control" x-model="form.date_jour" :required="form.journee_entiere">
+            </div>
+            <input type="hidden" name="date_heure_debut" :value="form.date_jour + 'T00:00'" :disabled="!form.journee_entiere">
+            <input type="hidden" name="date_heure_fin" :value="form.date_jour + 'T00:00'" :disabled="!form.journee_entiere">
+        </div>
+
+        {{-- Occurrence d'une série : portée de la modification --}}
+        <div class="mb-3 p-2 border rounded" x-show="form.en_serie" x-cloak>
+            <div class="small text-muted mb-1">
+                Événement récurrent : <span x-text="form.serie_libelle"></span>
+            </div>
+            <div class="d-flex flex-wrap gap-4">
+                <label class="form-check mb-0">
+                    <input type="radio" class="form-check-input" name="portee" value="occurrence" x-model="form.portee">
+                    <span class="form-check-label">Cet événement uniquement</span>
+                </label>
+                <label class="form-check mb-0">
+                    <input type="radio" class="form-check-input" name="portee" value="suivantes" x-model="form.portee">
+                    <span class="form-check-label">Cet événement et les suivants</span>
+                </label>
+            </div>
+        </div>
+
+        {{-- Récurrence --}}
+        <div class="row g-2 mb-3" x-show="form.recurrent && (!form.en_serie || form.portee === 'suivantes')" x-transition x-cloak>
+            <div class="col-md-6">
+                <label class="form-label">Répéter *</label>
+                <select name="frequence" class="form-select" x-model="form.frequence">
+                    @foreach (\App\Models\EvenementSerie::FREQUENCES as $valeur => $libelle)
+                    <option value="{{ $valeur }}">{{ $libelle }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div class="col-md-6">
+                <label class="form-label">Jusqu'au (inclus) *</label>
+                <input type="date" name="recurrence_fin" class="form-control" x-model="form.recurrence_fin"
+                       :min="premiereDate()" :required="form.recurrent">
+            </div>
+            <div class="col-12">
+                <small class="text-muted" x-text="resumeRecurrence()"></small>
+            </div>
+        </div>
+        <div class="mb-3" x-show="form.en_serie && form.portee === 'occurrence' && !form.recurrent" x-cloak>
+            <small class="text-warning">Cet événement sera retiré de la série ; les autres dates ne changent pas.</small>
+        </div>
+        <div class="mb-3" x-show="form.en_serie && form.portee === 'suivantes' && !form.recurrent" x-cloak>
+            <small class="text-danger">Les dates suivantes de la série seront supprimées.</small>
         </div>
 
         {{-- Animateurs et Salles côte à côte --}}
