@@ -34,6 +34,7 @@ class SendEventEmailService
             'Location' => '#6c757d',
             'Permanence' => '#6c757d',
             'Atelier' => '#198754',
+            'Ateliers - Scolaires' => '#198754',
             'Interne' => '#0dcaf0',
             'Information' => '#0dcaf0',
             'Réunion' => '#ffc107',

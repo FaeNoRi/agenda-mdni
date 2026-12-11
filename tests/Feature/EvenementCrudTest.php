@@ -81,6 +81,37 @@ class EvenementCrudTest extends TestCase
         $this->assertSame('A faire', $event->objets->firstWhere('id', $objet->id)->pivot->etat);
     }
 
+    public function test_type_ateliers_scolaires_enregistre_le_type_public_et_a_la_couleur_d_atelier(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post('/evenements', $this->requestPayload([
+            'type_event' => 'Ateliers - Scolaires',
+            'type_public' => 'Collège',
+        ]))->assertRedirect();
+
+        $event = Evenements::firstOrFail();
+        $this->assertSame('Ateliers - Scolaires', $event->type_event);
+        $this->assertSame('Collège', $event->type_public);
+
+        $html = $this->actingAs($user)->get('/dashboard/cards?from=2026-02-01&to=2026-02-01')->assertOk()->getContent();
+        $this->assertStringContainsString('border-success', $html);
+
+        $this->createEvent($user->name, ['type_event' => 'Atelier', 'date_heure_debut' => '2026-03-01 14:00:00', 'date_heure_fin' => '2026-03-01 16:00:00']);
+        $htmlAtelier = $this->actingAs($user)->get('/dashboard/cards?from=2026-03-01&to=2026-03-01')->assertOk()->getContent();
+        $this->assertStringContainsString('border-success', $htmlAtelier);
+    }
+
+    public function test_formulaire_de_creation_propose_ateliers_scolaires(): void
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->get('/evenements/create')
+            ->assertOk()
+            ->assertSee('<option>Ateliers - Scolaires</option>', false)
+            ->assertSee("['Atelier', 'Ateliers - Scolaires'].includes(form.type_event)", false);
+    }
+
     public function test_update_syncs_relations(): void
     {
         $user = User::factory()->create();

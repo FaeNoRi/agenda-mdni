@@ -90,6 +90,7 @@
                 <select name="type_event" class="form-select" x-model="form.type_event" required>
                     <option value="">-- Sélectionner --</option>
                     <option>Atelier</option>
+                    <option>Ateliers - Scolaires</option>
                     <option>Réunion</option>
                     <option>Location</option>
                     <option>Permanence</option>
@@ -104,7 +105,7 @@
                 </select>
             </div>
 
-            <div class="col-md-6" x-show="form.type_event === 'Atelier'" x-transition>
+            <div class="col-md-6" x-show="['Atelier', 'Ateliers - Scolaires'].includes(form.type_event)" x-transition>
                 <label class="form-label">Type de public *</label>
                 <select name="type_public" class="form-select" x-model="form.type_public">
                     <option>Autres</option>
@@ -116,10 +117,10 @@
                     <option>Grand Public</option>
                 </select>
             </div>
-            <template x-if="form.type_event !== 'Atelier'">
+            <template x-if="!['Atelier', 'Ateliers - Scolaires'].includes(form.type_event)">
                 <input type="hidden" name="type_public" value="Autres">
             </template>
-            <template x-effect="if (form.type_event !== 'Atelier') form.type_public = 'Autres'"></template>
+            <template x-effect="if (!['Atelier', 'Ateliers - Scolaires'].includes(form.type_event)) form.type_public = 'Autres'"></template>
         </div>
 
         {{-- Devis + Num devis --}}

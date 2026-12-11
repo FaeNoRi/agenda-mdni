@@ -43,6 +43,9 @@ la liste de la livraison suivante se calcule depuis ce tag (`git diff --name-sta
   Dans les formulaires, l'utilisateur 16 et la salle 0 sont les premières options par défaut.
 - **Types d'événement** : couleurs dans `EvenementController::EVENT_TYPE_COLORS` ; l'annulation est stockée `Annule`
   (le modèle accepte aussi `Annulé`, voir `Evenements::isCancelled()`). Un événement annulé n'affiche aucune pastille et ne génère aucun conflit.
+  Un nouveau type se déclare à trois endroits : `EVENT_TYPE_COLORS`, `SendEventEmailService::getColor` et l'`<option>` de
+  `evenements/_form.blade.php` (plus la liste des types « atelier » qui affichent « Type de public » : `Atelier`, `Ateliers - Scolaires`).
+  `AventBilan::ATELIERS` est volontairement limité à `Atelier` et `FN-Atelier`.
 - **Formulaire événement** (`evenements/_form.blade.php`) : création et modification passent par `validateEvent()` +
   `syncRelations()` (lignes vides ignorées, doublons fusionnés). La disponibilité (`/evenements/disponibilites`) exclut l'événement édité (`exclude`).
 - **Pastilles** (participation / photos / objets à remettre) : partial `dashboard/partials/event-flags.blade.php`, couleur du type,

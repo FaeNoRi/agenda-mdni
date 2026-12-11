@@ -31,6 +31,7 @@ class EvenementController extends Controller
         'Location'     => 'danger',
         'Permanence'   => 'danger',
         'Atelier'      => 'success',
+        'Ateliers - Scolaires' => 'success',
         'Interne'      => 'warning',
         'Information'  => 'secondary',
         'Réunion'      => 'warning',
