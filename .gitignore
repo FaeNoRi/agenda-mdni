@@ -21,3 +21,6 @@ yarn-error.log
 /.nova
 /.vscode
 /.zed
+
+# Dossiers de livraison FTP (livraison-ftp.sh)
+/_livraisons/

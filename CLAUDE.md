@@ -33,6 +33,11 @@ Une fois l'envoi FTP confirmé par l'utilisateur, poser un tag annoté local `li
 la liste de la livraison suivante se calcule depuis ce tag (`git diff --name-status <tag>..HEAD`). Aucun tag avant le
 2026-12-10 : pour la première livraison, demander à l'utilisateur le commit de la dernière livraison.
 
+Dossier à envoyer : `bash C:/Users/ClementDeloison/.claude/tools/livraison-ftp.sh agenda-mdni` produit `_livraisons/<AAAA-MM-JJ>/` (ignoré par git) :
+`fichiers/` (arborescence du serveur, à glisser d'un bloc dans FileZilla), `A-SUPPRIMER.txt`, `MIGRATIONS.txt`, `LISEZMOI.txt`.
+Un dossier par jour (reconstruit, cumulé), 10 gardés ; `vendor/composer/autoload_*.php` ajoutés si une classe est créée,
+renommée ou supprimée ; si `composer.lock` change, le dossier ne suffit pas (alerte en tête de `LISEZMOI.txt`).
+
 ## Conventions et pièges propres au projet
 
 - **Couleur de thème par utilisateur** : `users.theme` → `--tblr-primary` (`layouts/app.blade.php`). Utiliser `btn-primary` /
