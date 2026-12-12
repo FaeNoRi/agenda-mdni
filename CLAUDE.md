@@ -8,6 +8,8 @@ Tout est **en français** (interface, commentaires, messages de commit).
 ## Environnement local (Windows / Laragon)
 
 - Le `php` du PATH est 8.2 : **utiliser PHP 8.4** — `C:\laragon\bin\php\php-8.4.7-nts-Win32-vs17-x64\php.exe`.
+  Le serveur OVH tourne en **PHP 8.5** (Laragon a `php-8.5.12-nts-Win32-vs17-x64`, sans `mbstring` activé par défaut :
+  `-d extension_dir=… -d extension=mbstring -d extension=openssl …`).
 - Tests : `php artisan test` (PHPUnit, SQLite en mémoire, ~20 s). Tous les tests doivent passer avant tout commit.
 - Le `.env` du dépôt = **configuration de production** (MySQL OVH, injoignable depuis le poste). Ne jamais lancer de commande
   destructive (`migrate:fresh`…) dessus. **Ne jamais afficher de valeur du `.env`** (ni `cat`, ni `Read`, ni `grep` sans `-o`) :
@@ -37,8 +39,19 @@ Dossier à envoyer : `bash C:/Users/ClementDeloison/.claude/tools/livraison-ftp.
 `fichiers/` (arborescence du serveur, à glisser d'un bloc dans FileZilla), `A-SUPPRIMER.txt`, `MIGRATIONS.txt`, `LISEZMOI.txt`.
 Un dossier par jour (reconstruit, cumulé), 10 gardés ; `vendor/composer/autoload_*.php` ajoutés si une classe est créée,
 renommée ou supprimée ; si `composer.lock` change, le dossier ne suffit pas (alerte en tête de `LISEZMOI.txt`).
-Paquet ajouté : envoyer aussi les dossiers `vendor/<paquet>` concernés, tout `vendor/composer/` et `bootstrap/cache/packages.php`
-+ `services.php` régénérés en local (ignorés par Git) — sinon le service provider du paquet n'est pas découvert en production.
+Paquet ajouté : envoyer aussi les dossiers `vendor/<paquet>` concernés, tout `vendor/composer/` **et `vendor/autoload.php`**,
+et `bootstrap/cache/packages.php` + `services.php` régénérés en local (ignorés par Git) — sinon le service provider du paquet
+n'est pas découvert en production.
+- **`vendor/autoload.php` et `vendor/composer/autoload_real.php` partent toujours ensemble** : le premier appelle
+  `ComposerAutoloaderInit<suffixe>` défini par le second, et le suffixe est propre à chaque installation (celui du serveur
+  diffère de celui du poste). Livrer l'un sans l'autre = erreur 500 sur tout le site, sans rien dans `laravel.log`
+  (incident du 12/12/2026). `livraison-ftp.sh` les joint désormais et vérifie le suffixe.
+- `vendor/composer/` : régénérer avec `dump-autoload --optimize --no-dev --no-scripts`. `bootstrap/cache/*.php` : sans les paquets
+  de dev (filtrer temporairement `vendor/composer/installed.json` des `packages-dev`, supprimer les deux fichiers,
+  `artisan package:discover`, puis tout restaurer), sinon le site plante sur un fournisseur absent du serveur.
+- Avant d'envoyer du `vendor/`, démarrer une copie « comme en production » : code du commit livré + `composer install --no-dev`
+  + contenu de `fichiers/` par-dessus, en **PHP 8.5** (version du serveur OVH), et appeler `/login`.
+- dompdf : si le PDF échoue en production, créer `storage/fonts/` (inscriptible).
 
 ## Conventions et pièges propres au projet
 
