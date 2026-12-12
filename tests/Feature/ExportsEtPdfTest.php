@@ -19,22 +19,36 @@ class ExportsEtPdfTest extends TestCase
     public function test_l_export_excel_produit_un_vrai_fichier_xlsx(): void
     {
         $admin = User::factory()->create(['is_admin' => true]);
-        User::factory()->count(3)->create();
+        Adherents::create(['nom_adh' => 'Marie DUPONT', 'situation_adh' => 'Étudiant', 'dom_adh' => 'Calais', 'date_adh' => '2026-09-14']);
 
-        $reponse = $this->actingAs($admin)->post('/export', [
-            'model' => 'User',
-            'columns' => ['id', 'name', 'email'],
+        $reponse = $this->actingAs($admin)->post('/export/telecharger', [
+            'source' => 'adherents',
+            'periode' => 'mois',
+            'format' => 'xlsx',
         ]);
 
         $reponse->assertOk();
-        $fichier = $reponse->baseResponse->getFile()->getPathname();
-        $this->assertFileExists($fichier);
+        $fichier = tempnam(sys_get_temp_dir(), 'xlsx');
+        file_put_contents($fichier, $reponse->getContent());
 
         // Un .xlsx est une archive zip contenant le classeur.
         $zip = new \ZipArchive();
         $this->assertTrue($zip->open($fichier) === true, 'le fichier exporté est une archive xlsx valide');
         $this->assertNotFalse($zip->locateName('xl/workbook.xml'));
         $zip->close();
+        unlink($fichier);
+    }
+
+    public function test_l_export_pdf_dompdf_se_genere(): void
+    {
+        $reponse = $this->actingAs(User::factory()->create())->post('/export/telecharger', [
+            'source' => 'evenements',
+            'periode' => 'mois',
+            'format' => 'pdf',
+        ]);
+
+        $reponse->assertOk();
+        $this->assertStringStartsWith('%PDF', $reponse->getContent());
     }
 
     public function test_le_pdf_de_reglement_signe_se_genere(): void

@@ -35,9 +35,20 @@ Route::get('/dashboard/cards', [EvenementController::class, 'cards'])
 
 Route::get('/dashboard/calendar-data', [EvenementController::class, 'calendarData'])->middleware(['auth','verified']);
 
-Route::get('/export', function () {return view('export.index');})->name('export.form');
-Route::get('/export/columns/{model}', [ExportController::class, 'getModelColumns'])->name('export.columns');
-Route::post('/export', [ExportController::class, 'export'])->name('export');
+// Page Exporter : réservée aux utilisateurs connectés. Sources, filtres et colonnes sont en liste blanche (ExportRegistre).
+Route::middleware(['auth'])->prefix('export')->name('export.')->group(function () {
+    Route::get('/', [ExportController::class, 'index'])->name('form');
+    Route::post('/apercu', [ExportController::class, 'apercu'])->name('apercu');
+    Route::post('/telecharger', [ExportController::class, 'telecharger'])->name('telecharger');
+    Route::post('/envoyer', [ExportController::class, 'envoyer'])->name('envoyer');
+    Route::get('/prets/{cle}', [ExportController::class, 'pret'])->where('cle', '[a-z0-9-]+')->name('pret');
+    Route::post('/modeles', [ExportController::class, 'modeleStore'])->name('modeles.store');
+    Route::get('/modeles/{modele}', [ExportController::class, 'modeleTelecharger'])->name('modeles.telecharger');
+    Route::put('/modeles/{modele}', [ExportController::class, 'modeleUpdate'])->name('modeles.update');
+    Route::delete('/modeles/{modele}', [ExportController::class, 'modeleDestroy'])->name('modeles.destroy');
+    Route::get('/historique', [ExportController::class, 'historique'])->name('historique');
+    Route::get('/historique/{historique}', [ExportController::class, 'refaire'])->name('historique.refaire');
+});
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

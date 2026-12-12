@@ -22,7 +22,9 @@ class RestrictCivique
         'user.theme.color',
         'user.mode',
         'user.saison',
-        'export',
+        // Page Exporter : aperçu et fichier ne modifient rien d'important (l'historique personnel mis à part). L'envoi par e-mail est refusé.
+        'export.apercu',
+        'export.telecharger',
         // Calendrier de l'avent : ouvrir une case n'enregistre que sa propre progression.
         'avent.ouvrir',
         // Projets & tâches : le Service civique peut changer le statut d'une tâche et commenter.

@@ -37,6 +37,8 @@ Dossier à envoyer : `bash C:/Users/ClementDeloison/.claude/tools/livraison-ftp.
 `fichiers/` (arborescence du serveur, à glisser d'un bloc dans FileZilla), `A-SUPPRIMER.txt`, `MIGRATIONS.txt`, `LISEZMOI.txt`.
 Un dossier par jour (reconstruit, cumulé), 10 gardés ; `vendor/composer/autoload_*.php` ajoutés si une classe est créée,
 renommée ou supprimée ; si `composer.lock` change, le dossier ne suffit pas (alerte en tête de `LISEZMOI.txt`).
+Paquet ajouté : envoyer aussi les dossiers `vendor/<paquet>` concernés, tout `vendor/composer/` et `bootstrap/cache/packages.php`
++ `services.php` régénérés en local (ignorés par Git) — sinon le service provider du paquet n'est pas découvert en production.
 
 ## Conventions et pièges propres au projet
 
@@ -57,5 +59,16 @@ renommée ou supprimée ; si `composer.lock` change, le dossier ne suffit pas (a
   rouge si un objet reste « A faire ». CSS dans `dashboard/dashboard.blade.php`.
 - **E-mails d'événement** : `SendEventEmailService` (situations created/updated/cancelled/added/removed/reinstated, ne lève jamais
   d'exception), ICS via `App\Services\IcsBuilder` (RFC 5545 : METHOD, SEQUENCE, UID stable), envoi par Brevo.
+- **Page Exporter** (`/export`, route `export.form`) : tout passe par `App\Services\Export\ExportRegistre`, en **liste blanche**
+  (sources, filtres, valeurs, colonnes, formats, périodes) ; une nouvelle source = une classe `Sources/*` déclarée dans
+  `ExportRegistre::sources()`. Aucun nom de champ ni de modèle ne vient de la requête. Modèles et historique (`tolerant: true`)
+  ignorent les valeurs devenues invalides ; un filtre à pastilles qui peut être vide porte `vide_permis`. Protection anti-formule
+  (`ExportService::proteger()`) seulement pour xlsx/csv. PDF via `barryvdh/laravel-dompdf`.
+  Envoi par e-mail : destinataire **fixe** `config('services.brevo.export_destinataire')` (défaut `contact@mdnicalaisis.com`),
+  jamais d'adresse libre. Le Service civique peut exporter mais ni envoyer ni gérer les modèles (`RestrictCivique`).
+- **Brevo avec pièce jointe** : `App\Services\BrevoMailer` (utilisé par la page Exporter et `PresenceController::exportStats`).
+- **« FN »** = Fracture numérique : en toutes lettres dans les intitulés, `FN-RDV` / `FN-Atelier` dans les badges et les valeurs exportées.
+- **x-show + classes Bootstrap `d-*`** : `d-flex` & co. sont en `!important` et empêchent Alpine de masquer l'élément ; envelopper
+  ou ajouter une règle comme `.ex [style*="display: none"] { display: none !important; }` (voir `export/index.blade.php`).
 - Modales du dashboard : pas de `modal-blur` (flou GPU coûteux en 2K).
 - Tests : chaque correctif ou fonctionnalité s'accompagne d'un test (`tests/Feature`).
