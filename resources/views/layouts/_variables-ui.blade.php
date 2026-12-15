@@ -60,6 +60,10 @@
     }
     html[data-bs-theme="dark"] ::placeholder { color: var(--c-muted); opacity: .8; }
 
+    /* ---- Sélection de texte : Tabler la teinte à 10 % de la couleur du thème, invisible sur fond sombre ---- */
+    html[data-bs-theme="dark"] ::selection,
+    html[data-bs-theme="dark"] .text-selected { background-color: color-mix(in srgb, var(--c-accent) 45%, transparent); color: #fff; }
+
     /* ---- Couleur d'accent sur fond sombre : éclaircie pour rester lisible (bleu #0000ff, indigo, vert…) ---- */
     html[data-bs-theme="dark"] .btn-outline-primary { --tblr-btn-color: color-mix(in srgb, var(--tblr-primary) 45%, #fff); --tblr-btn-border-color: color-mix(in srgb, var(--tblr-primary) 70%, #fff); }
     html[data-bs-theme="dark"] .text-primary { color: color-mix(in srgb, var(--tblr-primary) 45%, #fff) !important; }
