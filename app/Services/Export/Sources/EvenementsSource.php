@@ -135,6 +135,12 @@ class EvenementsSource extends Source
         return in_array($e->type_event, self::ANNULES, true) ? 'Annulé' : (string) $e->type_event;
     }
 
+    /** Devis, facture, règlement : « Oui » suivi des précisions, « A faire », ou « Non » (aussi si rien n'est renseigné). */
+    private static function etat(?string $etat, ?string ...$precisions): string
+    {
+        return $etat === 'Oui' ? implode(' ', array_filter(['Oui', ...$precisions], 'filled')) : ($etat ?: 'Non');
+    }
+
     public static function mois(CarbonInterface $date): string
     {
         return ucfirst($date->copy()->locale('fr')->translatedFormat('F Y'));
@@ -161,9 +167,9 @@ class EvenementsSource extends Source
                 'materiels' => $e->materiels->map(fn ($m) => $m->nom_mat.((int) $m->pivot->quantite > 1 ? ' ×'.$m->pivot->quantite : ''))->join(', '),
                 'objets' => $e->objet === 'Oui' ? $e->objets->pluck('nom_obj')->join(', ') : '',
                 'participants' => (int) $e->nbpart,
-                'devis' => $e->devis === 'Oui' ? trim('Oui '.$e->numdevis) : 'Non',
-                'facture' => $e->facture === 'Oui' ? trim('Oui '.$e->numfact) : 'Non',
-                'reglement' => $e->reglement === 'Oui' ? trim('Oui '.$e->type_reglement.' '.$e->num_reglement) : 'Non',
+                'devis' => self::etat($e->devis, $e->numdevis),
+                'facture' => self::etat($e->facture, $e->numfact),
+                'reglement' => self::etat($e->reglement, $e->type_reglement, $e->num_reglement),
                 'photos' => $e->prendre_photos ? 'Oui' : 'Non',
             ];
         })->all();

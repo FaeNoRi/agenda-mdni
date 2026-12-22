@@ -746,6 +746,23 @@ class ExportPageTest extends TestCase
         $this->assertSame(['Julie', 'Congé', '28/10/2026', '04/11/2026', 4], $r->json('lignes')[0]);
     }
 
+    public function test_devis_facture_et_reglement_gardent_l_etat_a_faire(): void
+    {
+        $this->evenement(['date_heure_debut' => '2026-11-10 10:00:00', 'devis' => 'A faire', 'facture' => 'A faire', 'reglement' => 'A faire']);
+        $this->evenement(['date_heure_debut' => '2026-11-11 10:00:00', 'devis' => 'Oui', 'numdevis' => 'D-12', 'facture' => 'Oui', 'numfact' => 'F-34',
+            'reglement' => 'Oui', 'type_reglement' => 'CB', 'num_reglement' => '56']);
+        // Règlement non renseigné, et « Oui » sans numéro.
+        $this->evenement(['date_heure_debut' => '2026-11-12 10:00:00', 'devis' => 'Oui', 'facture' => 'Non']);
+
+        $r = $this->actingAs($this->user())->postJson('/export/apercu', $this->corps(['colonnes' => ['devis', 'facture', 'reglement']]))->assertOk();
+
+        $this->assertSame([
+            ['A faire', 'A faire', 'A faire'],
+            ['Oui D-12', 'Oui F-34', 'Oui CB 56'],
+            ['Oui', 'Non', 'Non'],
+        ], $r->json('lignes'));
+    }
+
     public function test_sans_periode_la_page_masque_les_pastilles_de_l_etape_2(): void
     {
         $page = $this->actingAs($this->user())->get('/export')->assertOk()->getContent();
