@@ -2,8 +2,8 @@
 $theme = \App\Support\ThemeColors::resolve(auth()->check() ? auth()->user()->theme : null);
 $themeColor = $theme['nom'];
 $modeSombre = auth()->check() && auth()->user()->modeSombre();
-// Décor de Noël (1er décembre → 6 janvier) : data-noel = complet | fixe | discret | off (choix du profil). Absent hors période.
-$noel = \App\Support\Saison::noelActif();
+// Décor de Noël (en saison, ou pin's porté) : data-noel = complet | fixe | discret | off (choix du profil). Absent sinon.
+$noel = \App\Support\Saison::noelEnPage(auth()->user());
 $habillageNoel = \App\Support\Saison::habillage(auth()->user());
 @endphp
 

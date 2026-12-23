@@ -83,5 +83,10 @@ n'est pas découvert en production.
 - **« FN »** = Fracture numérique : en toutes lettres dans les intitulés, `FN-RDV` / `FN-Atelier` dans les badges et les valeurs exportées.
 - **x-show + classes Bootstrap `d-*`** : `d-flex` & co. sont en `!important` et empêchent Alpine de masquer l'élément ; envelopper
   ou ajouter une règle comme `.ex [style*="display: none"] { display: none !important; }` (voir `export/index.blade.php`).
+- **Thèmes saisonniers** : déclarés dans `config/saisons.php` (dates incluses, clé de 10 caractères au plus, dessin du pin's dans
+  `profile/partials/pins/`), logique dans `App\Support\Saison`. Pendant sa saison, un thème s'applique à tous (sauf « Classique ») ;
+  ensuite il reste en pin's dans le profil. Rien ne revient tout seul l'année suivante : une nouvelle saison = une nouvelle entrée.
+  Seul le décor `noel` existe : un autre décor demande ses vues et son branchement dans les layouts et Floppy Là.
+  Les personnes restées sur un ancien pin's reçoivent `site.saison` (via `notifications:rappels`, 7 premiers jours de la saison).
 - Modales du dashboard : pas de `modal-blur` (flou GPU coûteux en 2K).
 - Tests : chaque correctif ou fonctionnalité s'accompagne d'un test (`tests/Feature`).

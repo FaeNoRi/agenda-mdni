@@ -9,6 +9,7 @@ use App\Models\Evenements;
 use App\Models\Projet;
 use App\Models\Tache;
 use App\Models\User;
+use App\Support\Saison;
 use Illuminate\Support\Carbon;
 use Illuminate\Support\Collection;
 
@@ -19,7 +20,8 @@ use Illuminate\Support\Collection;
  *    hebdomadaire une fois en retard ;
  *  - projets ouverts : J-15, J-7, J-3, jour J (référents) et le lendemain de l'échéance ;
  *  - événements : objets à remettre encore « A faire » à J-7 et J-3 (participants), photos à prendre
- *    la veille, conflits de salle ou de personne à J-7 (administrateurs).
+ *    la veille, conflits de salle ou de personne à J-7 (administrateurs) ;
+ *  - nouveau thème saisonnier : aux personnes restées sur le pin's d'un ancien thème.
  *
  * Chaque rappel porte une clé : relancer la commande le même jour ne crée aucun doublon.
  */
@@ -27,6 +29,9 @@ class RappelsPlanifies
 {
     /** Jalons (jours avant l'échéance) des tâches et des projets. */
     public const JALONS = [15, 7, 3, 0];
+
+    /** Jours pendant lesquels une nouvelle saison est annoncée (rattrape un passage manqué de la tâche planifiée). */
+    public const ANNONCE_SAISON_JOURS = 7;
 
     public function __construct(private readonly Notifier $notifier, private readonly NotificationsEvenements $evenements)
     {
@@ -41,6 +46,7 @@ class RappelsPlanifies
             'taches' => $this->taches($jour),
             'projets' => $this->projets($jour),
             'evenements' => $this->evenements($jour),
+            'saison' => $this->saison($jour),
             'supprimees' => $this->nettoyer($jour),
         ];
     }
@@ -236,6 +242,31 @@ class RappelsPlanifies
                     'evenement' => $evenement->id.','.$autre->id,
                 ]),
             ] + $base);
+        }
+
+        return $cree;
+    }
+
+    /** Nouvelle saison : prévient les personnes qui portent un ancien pin's (elles ne verraient pas le changement). */
+    private function saison(Carbon $jour): int
+    {
+        $cle = Saison::enCours($jour);
+
+        if ($cle === null || $this->jours(Carbon::parse(config("saisons.{$cle}.debut")), $jour) >= self::ANNONCE_SAISON_JOURS) {
+            return 0;
+        }
+
+        $anciens = User::whereIn('theme_saison', array_diff(array_keys(config('saisons')), [$cle]))->pluck('theme_saison', 'id');
+        $nom = config("saisons.{$cle}.nom");
+        $cree = 0;
+
+        foreach ($anciens->groupBy(fn ($theme) => $theme, true) as $ancien => $personnes) {
+            $cree += $this->notifier->envoyer($personnes->keys(), 'site.saison', [
+                'titre' => 'Nouveau thème saisonnier : '.$nom,
+                'contexte' => 'Vous gardez le thème **'.config("saisons.{$ancien}.nom").'**. Pour découvrir **'.$nom.'**, choisissez « Automatique » dans votre profil.',
+                'cle' => $cle,
+                'url' => route('profile.edit').'#pf-saison',
+            ]);
         }
 
         return $cree;

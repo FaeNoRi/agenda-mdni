@@ -7,14 +7,15 @@ use App\Models\User;
 use Illuminate\Support\Carbon;
 
 /**
- * Habillage de saison du site (Noël) et calendrier de l'avent : tout se règle par la date, rien à déployer
+ * Thèmes saisonniers du site (config/saisons.php) et calendrier de l'avent : tout se règle par la date, rien à déployer
  * pour allumer ou éteindre.
- *  - décor de Noël : du 1er décembre au 6 janvier ;
+ *  - thème saisonnier : pour tout le monde entre ses deux dates, puis en pin's pour qui veut le remettre ;
  *  - calendrier de l'avent : cases ouvrables du 1er au 24 décembre ; page et bouton visibles jusqu'au 9 janvier, pour que
  *    les collègues en congés à Noël puissent rattraper leurs cases (rattachées à l'année du calendrier, pas à la nouvelle).
  */
 class Saison
 {
+    /** Choix de base ; s'y ajoutent les pin's, voir choixPossibles(). */
     public const THEMES = ['auto', 'classique'];
     public const HABILLAGES = ['complet', 'fixe', 'discret'];
 
@@ -37,11 +38,58 @@ class Saison
         return Carbon::now();
     }
 
-    public static function noelActif(): bool
+    /** Clé du thème saisonnier en cours (config/saisons.php), ou null. */
+    public static function enCours(?Carbon $jour = null): ?string
     {
-        $d = self::aujourdhui();
+        $jour = ($jour ?? self::aujourdhui())->toDateString();
 
-        return $d->month === 12 || ($d->month === 1 && $d->day <= 6);
+        foreach (config('saisons', []) as $cle => $saison) {
+            if ($jour >= $saison['debut'] && $jour <= $saison['fin']) {
+                return $cle;
+            }
+        }
+
+        return null;
+    }
+
+    /** Thèmes proposés en pin's : ceux dont la saison a commencé (les suivants restent une surprise). */
+    public static function pins(): array
+    {
+        $jour = self::aujourdhui()->toDateString();
+
+        return array_filter(config('saisons', []), fn (array $s) => $s['debut'] <= $jour);
+    }
+
+    /** Valeurs acceptées pour users.theme_saison. */
+    public static function choixPossibles(): array
+    {
+        return [...self::THEMES, ...array_keys(self::pins())];
+    }
+
+    /** Thème saisonnier appliqué à un utilisateur : son pin's, sinon la saison en cours ; null avec « Classique ». */
+    public static function appliquee(?User $user): ?string
+    {
+        $choix = $user?->theme_saison;
+
+        if ($choix === 'classique') {
+            return null;
+        }
+
+        return isset(self::pins()[$choix ?? '']) ? $choix : self::enCours();
+    }
+
+    /**
+     * Le décor de Noël doit-il être dans la page ? Oui s'il est appliqué, et aussi pendant sa saison pour une personne
+     * qui ne l'affiche pas (data-noel="off") : le profil peut ainsi l'allumer en direct.
+     */
+    public static function noelEnPage(?User $user): bool
+    {
+        return self::decor(self::appliquee($user)) === 'noel' || self::decor(self::enCours()) === 'noel';
+    }
+
+    private static function decor(?string $cle): ?string
+    {
+        return $cle === null ? null : config("saisons.{$cle}.decor");
     }
 
     public static function aventVisible(): bool
@@ -79,15 +127,11 @@ class Saison
 
     /**
      * Habillage effectif pour un utilisateur : « off » (pas de décor), « complet », « fixe » ou « discret ».
-     * Hors période de Noël : toujours « off ».
+     * Sans thème saisonnier appliqué : toujours « off ».
      */
     public static function habillage(?User $user): string
     {
-        if (!self::noelActif()) {
-            return 'off';
-        }
-
-        if ($user && $user->theme_saison === 'classique') {
+        if (self::decor(self::appliquee($user)) !== 'noel') {
             return 'off';
         }
 

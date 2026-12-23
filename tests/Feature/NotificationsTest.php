@@ -112,7 +112,7 @@ class NotificationsTest extends TestCase
         $this->assertFalse(NotificationTypes::imposee('tache.commentaire'));
         $this->assertContains('projet.etat', NotificationTypes::desactivables());
         $this->assertNotContains('evenement.cree', NotificationTypes::desactivables());
-        foreach (['tache', 'projet', 'evenement', 'admin'] as $c) {
+        foreach (['tache', 'projet', 'evenement', 'admin', 'site'] as $c) {
             $this->assertNotEmpty(NotificationTypes::parCategorie($c));
             $this->assertArrayHasKey($c, NotificationTypes::CATEGORIES);
         }

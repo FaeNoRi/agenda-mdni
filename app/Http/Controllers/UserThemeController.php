@@ -29,11 +29,11 @@ class UserThemeController extends Controller
         return response()->json(['status' => 'ok', 'mode' => $user->mode]);
     }
 
-    /** Enregistre le thème du site (auto / classique) et l'habillage de la saison (complet / fixe / discret). */
+    /** Enregistre le thème du site (auto / classique / pin's d'un thème saisonnier) et l'habillage de la saison (complet / fixe / discret). */
     public function updateSaison(Request $request): JsonResponse
     {
         $data = $request->validate([
-            'theme_saison' => ['required', Rule::in(Saison::THEMES)],
+            'theme_saison' => ['required', Rule::in(Saison::choixPossibles())],
             'habillage_saison' => ['required', Rule::in(Saison::HABILLAGES)],
         ]);
 

@@ -5,7 +5,7 @@ namespace App\Support;
 /**
  * Catalogue des notifications internes (décisions du 09/10/2026).
  * « imposée » : toujours envoyée ; sinon l'utilisateur peut la désactiver dans son Profil.
- * Catégories (couleurs du tiroir) : tache, projet, evenement, admin.
+ * Catégories (couleurs du tiroir) : tache, projet, evenement, admin, site.
  */
 class NotificationTypes
 {
@@ -14,6 +14,7 @@ class NotificationTypes
         'projet' => ['Projets', '#f59f00'],
         'evenement' => ['Événements', '#2fb344'],
         'admin' => ['Administration', '#ae3ec9'],
+        'site' => ['Site', '#e64980'],
     ];
 
     /** type => [catégorie, libellé (Profil), icône, imposée] */
@@ -45,6 +46,8 @@ class NotificationTypes
         'evenement.photos' => ['evenement', "Des photos sont à prendre lors d'un événement", 'cam', false],
 
         'admin.conflit' => ['admin', "Conflit de salle ou de personne à J-7 (administrateurs)", 'alert', false],
+
+        'site.saison' => ['site', "Un nouveau thème saisonnier est lancé alors que vous en gardez un ancien", 'palette', false],
     ];
 
     public static function existe(string $type): bool

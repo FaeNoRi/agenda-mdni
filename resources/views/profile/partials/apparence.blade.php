@@ -53,10 +53,10 @@
 </div>
 
 <div class="pf-pal-titre" style="margin-top: 22px;"><span>Couleur</span></div>
-@if(\App\Support\Saison::noelActif())
-    {{-- Pendant les fêtes, les couleurs de Noël passent devant (sauf thème « Classique ») : on le dit, sans masquer le choix. --}}
+@if(\App\Support\Saison::noelEnPage($user))
+    {{-- Les couleurs d'un thème saisonnier passent devant (sauf thème « Classique ») : on le dit, sans masquer le choix. --}}
     <p class="ps-note-noel" style="margin: 0 0 10px; padding: 8px 12px; border-radius: 8px; font-size: 13px; background: var(--c-surface-2); color: var(--c-muted);">
-        Pendant une saison, ses couleurs remplacent votre couleur. Votre choix reste enregistré et revient à la fin de la saison,
+        Les couleurs du thème saisonnier remplacent votre couleur. Votre choix reste enregistré et revient dès que ce thème s'arrête,
         ou tout de suite avec le thème « Classique » (rubrique Thème du site).
     </p>
     <style>html[data-noel="off"] .ps-note-noel { display: none; }</style>

@@ -19,7 +19,7 @@ class EnvoyerRappels extends Command
         $n = $rappels->executer($jour);
 
         $this->info('Rappels du '.$jour->format('d/m/Y').' : '
-            .$n['taches'].' tâche(s), '.$n['projets'].' projet(s), '.$n['evenements'].' événement(s) ; '
+            .$n['taches'].' tâche(s), '.$n['projets'].' projet(s), '.$n['evenements'].' événement(s), '.$n['saison'].' annonce(s) de saison ; '
             .$n['supprimees'].' ancienne(s) notification(s) supprimée(s).');
 
         return self::SUCCESS;

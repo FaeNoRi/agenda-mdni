@@ -1,7 +1,7 @@
 <!-- resources/views/adherents/presence.blade.php — Floppy Là (liste de présence), habillage « borne d'accueil » clair -->
 @php
 // Décor de saison (même habillage que le Floppy Bord, selon le « Thème du site » du compte connecté).
-$noelLa = \App\Support\Saison::noelActif() ? \App\Support\Saison::habillage(auth()->user()) : 'off';
+$noelLa = \App\Support\Saison::habillage(auth()->user());
 
 // Couleur d'accent : thème du compte, ou rouge de Noël pendant les fêtes (comme le Floppy Bord, sauf thème « Classique »).
 $themeLa = \App\Support\ThemeColors::resolve($noelLa !== 'off' ? \App\Support\Saison::COULEUR_NOEL : auth()->user()->theme);
