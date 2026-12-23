@@ -155,6 +155,7 @@ class AventTest extends TestCase
     {
         $this->le('2026-12-24');
 
+        config(['avent.message' => null, 'avent.signature' => null]);
         $html = $this->actingAs($this->user)->postJson('/avent/24/ouvrir')->json('html');
         $this->assertStringNotContainsString("Le petit mot de fin d'année", $html);
 
@@ -162,6 +163,104 @@ class AventTest extends TestCase
         $html = $this->actingAs($this->user)->postJson('/avent/24/ouvrir')->json('html');
         $this->assertStringContainsString("Le petit mot de fin d'année", $html);
         $this->assertStringContainsString('Merci à toutes et à tous !', $html);
+    }
+
+    private function evenement(string $debut, string $commanditaire, array $plus = []): Evenements
+    {
+        return Evenements::create($plus + [
+            'nom_event' => 'E', 'type_event' => 'Location', 'type_public' => 'Autres', 'desc_event' => 'x',
+            'commanditaire_event' => $commanditaire, 'nbpart' => 4, 'facture' => 'Non', 'devis' => 'Non', 'objet' => 'Non', 'auteur' => 'T',
+            'date_heure_debut' => $debut, 'date_heure_fin' => Carbon::parse($debut)->addHour(),
+        ]);
+    }
+
+    public function test_l_habitue_de_l_annee_exclut_la_mdni_et_l_equipe(): void
+    {
+        $this->le('2026-12-24');
+        User::factory()->create(['name' => 'Martin Zoé']);
+
+        foreach (['MDNI ', 'EDL ? ', 'EDL - Charles', 'EDL + MDNI', 'MDNI - Tout public', 'Zoé Martin', 'Zoé', 'ZM', 'equipe', '-', 'Fun - Pirates'] as $nom) {
+            foreach (range(1, 4) as $j) {
+                $this->evenement("2026-02-0{$j} 10:00", $nom);
+            }
+        }
+        foreach (range(1, 5) as $j) {
+            $this->evenement("2026-04-0{$j} 10:00", 'Vie interne', ['type_event' => 'Interne']);
+            $this->evenement("2026-05-0{$j} 10:00", 'Partenaire', ['type_event' => 'Permanence']);
+        }
+        // Trois écritures du même commanditaire.
+        $this->evenement('2026-03-03 10:00', 'Asso Test');
+        $this->evenement('2026-03-04 10:00', 'Asso Test ? ');
+        $this->evenement('2026-03-05 10:00', 'ASSO TEST - Charles');
+        $this->evenement('2026-03-06 10:00', 'Autre client');
+
+        $html = $this->actingAs($this->user)->postJson('/avent/24/ouvrir')->assertOk()->json('html');
+
+        $this->assertMatchesRegularExpression('/Habitué de l&#039;année<\/span><span class="avb-valeur">Asso Test<\/span><span class="avb-detail">3 réservations/', $html);
+        $this->assertStringNotContainsString('Matériel vedette', $html);
+    }
+
+    public function test_les_nouveautes_du_floppy_et_le_decor_de_la_case_24(): void
+    {
+        $this->le('2026-12-24');
+        config(['avent.nouveautes' => ['annee' => 2026, 'nombre' => 40]]);
+
+        $html = $this->actingAs($this->user)->postJson('/avent/24/ouvrir')->assertOk()->json('html');
+        $this->assertMatchesRegularExpression('/Évolution des outils Floppy<\/span><span class="avb-valeur">40<\/span><span class="avb-detail">changements et ajouts de fonctionnalités/', $html);
+        $this->assertStringNotContainsString('Tâches bouclées', $html);
+        $this->assertStringNotContainsString("Les chiffres de l", $html);
+        $this->assertStringContainsString('class="avb-scene"', $html);
+        $this->assertStringContainsString('class="avb-sapin"', $html);
+
+        // Les autres cases gardent leur texte, sans la scène du 24.
+        $html = $this->actingAs($this->user)->postJson('/avent/3/ouvrir')->assertOk()->json('html');
+        $this->assertStringContainsString('Merry Christmas', $html);
+        $this->assertStringNotContainsString('avb-scene', $html);
+
+        // Chiffres relevés pour 2026 seulement.
+        $this->le('2027-12-24');
+        $html = $this->actingAs($this->user)->postJson('/avent/24/ouvrir')->assertOk()->json('html');
+        $this->assertStringNotContainsString('Évolution des outils Floppy', $html);
+    }
+
+    public function test_les_clins_d_oeil_de_l_equipe(): void
+    {
+        $this->le('2026-12-24');
+        $this->evenement('2026-03-14 08:30', 'A', ['type_event' => 'Atelier', 'nbpart' => 60]); // un samedi
+        $this->evenement('2026-03-14 14:00', 'B', ['type_event' => 'Atelier', 'nbpart' => 60]);
+        $this->evenement('2026-03-17 00:00', 'C', ['type_event' => 'Atelier', 'nbpart' => 999]); // effectif aberrant
+
+        $html = $this->actingAs($this->user)->postJson('/avent/24/ouvrir')->assertOk()->json('html');
+
+        $this->assertMatchesRegularExpression('/Public des ateliers<\/span><span class="avb-valeur">120<\/span><span class="avb-detail">participants, de quoi remplir 2 bus/', $html);
+        $this->assertMatchesRegularExpression('/Journée la plus folle<\/span><span class="avb-valeur">14 mars</', $html);
+        $this->assertMatchesRegularExpression('/Club des lève-tôt<\/span><span class="avb-valeur">1<\/span><span class="avb-detail">événement commencé/', $html);
+        $this->assertMatchesRegularExpression('/Même le week-end<\/span><span class="avb-valeur">2</', $html);
+    }
+
+    public function test_l_apercu_de_la_case_24_est_reserve_a_un_seul_compte(): void
+    {
+        $this->le('2026-12-23');
+        $autre = User::factory()->create(['is_admin' => 1]);
+        config(['avent.apercu_user_id' => $this->user->id]);
+
+        $this->get('/avent/apercu-24')->assertRedirect('/login');
+
+        // Un autre compte, même administrateur : ni la page, ni le contenu.
+        $this->actingAs($autre)->get('/avent/apercu-24')->assertNotFound();
+        $this->actingAs($autre)->postJson('/avent/24/ouvrir?apercu=1')->assertForbidden();
+
+        $this->actingAs($this->user)->get('/avent/apercu-24')->assertOk()->assertSee('const apercu = true', false);
+        $this->actingAs($this->user)->postJson('/avent/24/ouvrir?apercu=1')->assertOk()->assertJson(['jour' => 24]);
+        $this->assertSame(0, AventOuverture::count(), "l'aperçu n'enregistre rien");
+
+        // Hors aperçu, la case reste fermée, et l'aperçu ne vaut que pour la 24.
+        $this->actingAs($this->user)->postJson('/avent/24/ouvrir')->assertForbidden();
+        $this->le('2026-12-10');
+        $this->actingAs($this->user)->postJson('/avent/11/ouvrir?apercu=1')->assertForbidden();
+
+        config(['avent.apercu_user_id' => null]);
+        $this->actingAs($this->user)->get('/avent/apercu-24')->assertNotFound();
     }
 
     public function test_le_bouton_avent_du_menu_et_sa_pastille(): void

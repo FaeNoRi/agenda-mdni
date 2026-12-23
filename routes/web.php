@@ -190,6 +190,7 @@ Route::post('/user/saison', [App\Http\Controllers\UserThemeController::class, 'u
 // Calendrier de l'avent (décembre) : la page et l'ouverture d'une case
 Route::middleware(['auth'])->group(function () {
     Route::get('/avent', [App\Http\Controllers\AventController::class, 'index'])->name('avent.index');
+    Route::get('/avent/apercu-24', [App\Http\Controllers\AventController::class, 'apercu'])->name('avent.apercu');
     Route::post('/avent/{jour}/ouvrir', [App\Http\Controllers\AventController::class, 'ouvrir'])
         ->whereNumber('jour')->name('avent.ouvrir');
 });

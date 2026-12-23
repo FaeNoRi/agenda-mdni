@@ -271,6 +271,7 @@
         const toast = document.getElementById('avToast');
         const modele = document.getElementById('avModeleOuverte').innerHTML;
         const aujourdhui = {{ \App\Support\Saison::aujourdhui()->day }};
+        const apercu = @json($apercu); // aperçu privé de la case 24 : rien n'est enregistré ni marqué comme ouvert
         let nbOuvertes = {{ $nbOuvertes }};
         let minuteur;
 
@@ -316,7 +317,7 @@
             }
 
             try {
-                const r = await fetch('/avent/' + jour + '/ouvrir', {
+                const r = await fetch('/avent/' + jour + '/ouvrir' + (apercu && jour === 24 ? '?apercu=1' : ''), {
                     method: 'POST',
                     headers: { 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf, 'X-Requested-With': 'XMLHttpRequest' },
                 });
@@ -327,14 +328,16 @@
                 document.getElementById('avModaleDate').textContent = data.jour + ' décembre {{ $annee }}';
                 document.getElementById('avModaleCat').textContent = data.categorie === 'Bilan' ? "Bilan de l'année" : data.categorie;
                 document.getElementById('avModaleCorps').innerHTML = data.html;
-                document.getElementById('avModalePied').textContent = aujourdhui >= 24 ? 'Joyeuses fêtes de fin d’année !' : 'La prochaine case s’ouvre à minuit.';
+                document.getElementById('avModalePied').textContent = jour === 24 || aujourdhui >= 24 ? 'Joyeuses fêtes de fin d’année !' : 'La prochaine case s’ouvre à minuit.';
                 document.getElementById('avModaleDialogue').classList.toggle('modal-xl', data.categorie === 'Bilan');
                 bootstrap.Modal.getOrCreateInstance(modaleEl).show();
-                marquerOuverte(bouton, data);
+                if (!(apercu && jour === 24)) marquerOuverte(bouton, data);
             } catch (err) {
                 montrerToast('Impossible d’ouvrir la case, réessaie.');
             }
         });
+
+        if (apercu) window.addEventListener('load', () => grille.querySelector('[data-jour="24"]').click());
     })();
     </script>
 </x-app-layout>

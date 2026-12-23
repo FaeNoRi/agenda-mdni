@@ -15,9 +15,25 @@ return [
     // Date simulée pour tester en local (ex. AVENT_AUJOURDHUI=2026-12-24). Ignorée hors environnement « local ».
     'aujourdhui' => env('AVENT_AUJOURDHUI'),
 
-    // Mot de fin d'année affiché sous le bilan (case 24). Laisser à null tant qu'il n'est pas écrit.
-    'message' => null,
-    'signature' => null,
+    // Mot de fin d'année affiché sous le bilan (case 24). null = pas d'encadré.
+    'message' => "Salut l'équipe, j'espère que suivre ce petit calendrier tout au long du mois vous aura plu.\n"
+        . "Personnellement, cette année 2026 m'a apporté plein de nouvelles idées, et j'espère que 2027 sera encore meilleure.\n"
+        . "Je vous souhaite à tous de passer de bonnes et chaleureuses fêtes de fin d'année !",
+    'signature' => 'Clément 🎄❤️❄️',
+
+    // Tuile « Évolution des outils Floppy » (Floppy Bord, Floppy Là et Flo'Pilot) : le serveur n'a pas l'historique Git, le nombre
+    // est donc relevé à la main (commits du dépôt). Affichée seulement pour cette année-là.
+    'nouveautes' => ['annee' => 2026, 'nombre' => 125],
+
+    // Seul compte (users.id) qui peut voir la case 24 avant l'heure, sur /avent/apercu-24. null = personne.
+    'apercu_user_id' => 1,
+
+    // Tuile « Habitué de l'année » : un adhérent extérieur au fonctionnement de l'association. Tout s'écrit en minuscules,
+    // sans accent. Les membres de l'équipe (nom, prénom ou initiales) sont déjà exclus automatiquement.
+    // - structures_internes : exclues dès que le mot apparaît (« EDL + MDNI », « EDL - Charles »…) ;
+    // - commanditaires_exclus : exclus si c'est le nom complet.
+    'structures_internes' => ['mdni', 'edl'],
+    'commanditaires_exclus' => ['equipe', 'exceptionnel', 'fun', 'technique', 'technique ia', 'interne', 'fablab', 'divers', 'non', 'test'],
 
     'cases' => [
         1 => ['categorie' => 'Raccourci', 'titre' => 'Win + V : le presse-papier à mémoire', 'touches' => ['Win', 'V'],
@@ -66,7 +82,6 @@ return [
             'texte' => "Toutes les fenêtres disparaissent d'un coup, le bureau apparaît. Un deuxième Win + D et tout revient."],
         23 => ['categorie' => 'Le saviez-vous ?', 'titre' => 'Les petits reliefs du F et du J',
             'texte' => "Les touches F et J du clavier portent un petit relief : il permet de poser les index au bon endroit sans regarder. Vérifie, ils y sont !"],
-        24 => ['categorie' => 'Bilan', 'titre' => 'Ton année sur le Floppy Bord',
-            'texte' => "Les chiffres de l'équipe et les tiens, pour finir l'année en beauté."],
+        24 => ['categorie' => 'Bilan', 'titre' => 'Ton année sur le Floppy Bord', 'texte' => null],
     ],
 ];

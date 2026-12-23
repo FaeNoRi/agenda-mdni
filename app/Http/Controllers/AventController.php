@@ -23,7 +23,22 @@ class AventController extends Controller
         'Bilan' => '#d63939',
     ];
 
-    public function index(Request $request): View
+    /** Aperçu de la case 24 avant l'heure, réservé au compte config('avent.apercu_user_id') : rien n'est enregistré. */
+    public function apercu(Request $request): View
+    {
+        abort_unless($this->peutPrevisualiser($request), 404);
+
+        return $this->index($request, true);
+    }
+
+    private function peutPrevisualiser(Request $request): bool
+    {
+        $id = config('avent.apercu_user_id');
+
+        return $id !== null && (int) $request->user()->id === (int) $id;
+    }
+
+    public function index(Request $request, bool $apercu = false): View
     {
         abort_unless(Saison::aventVisible(), 404);
 
@@ -33,9 +48,10 @@ class AventController extends Controller
         $ouverts = Saison::joursOuverts($user);
         $contenus = config('avent.cases');
 
-        $cases = collect(range(1, 24))->map(function (int $jour) use ($dernier, $ouverts, $aujourdhui, $contenus) {
+        $cases = collect(range(1, 24))->map(function (int $jour) use ($dernier, $ouverts, $aujourdhui, $contenus, $apercu) {
             $ouvert = in_array($jour, $ouverts, true) && $jour <= $dernier;
             $etat = match (true) {
+                $apercu && $jour === 24 && !$ouvert => 'a-ouvrir',
                 $jour > $dernier => 'futur',
                 $ouvert => 'ouvert',
                 $jour === $aujourdhui->day => 'jour',
@@ -58,6 +74,7 @@ class AventController extends Controller
             'nbOuvertes' => count(array_filter($ouverts, fn ($j) => $j <= $dernier)),
             'dernier' => $dernier,
             'annee' => Saison::annee(),
+            'apercu' => $apercu,
         ]);
     }
 
@@ -66,14 +83,18 @@ class AventController extends Controller
     {
         abort_unless(Saison::aventVisible() && $jour >= 1 && $jour <= 24, 404);
 
-        if ($jour > Saison::dernierJourOuvrable()) {
+        $apercu = $jour === 24 && $request->boolean('apercu') && $this->peutPrevisualiser($request);
+
+        if (!$apercu && $jour > Saison::dernierJourOuvrable()) {
             return response()->json(['message' => "Patience ! Cette case s'ouvre le {$jour} décembre."], 403);
         }
 
         $user = $request->user();
         $annee = Saison::annee();
 
-        AventOuverture::firstOrCreate(['user_id' => $user->id, 'annee' => $annee, 'jour' => $jour]);
+        if (!$apercu) {
+            AventOuverture::firstOrCreate(['user_id' => $user->id, 'annee' => $annee, 'jour' => $jour]);
+        }
 
         $case = config("avent.cases.{$jour}");
         $bilan = $case['categorie'] === 'Bilan' ? (new AventBilan($annee))->pour($user) : null;
