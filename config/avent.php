@@ -3,7 +3,8 @@
 /*
  | Calendrier de l'avent du Floppy Bord (page /avent, bouton « Avent » du menu flottant).
  |
- | - Les cases s'ouvrent du 1er au 24 décembre ; la page reste visible jusqu'au 31 décembre.
+ | - Les cases s'ouvrent du 1er au 24 décembre ; la page reste visible jusqu'au 9 janvier
+ |   (Saison::AVENT_FIN_JANVIER), toutes les cases restant ouvrables.
  | - Le contenu d'une case n'est envoyé au navigateur qu'à son ouverture, et jamais avant son jour.
  | - categorie : « Raccourci », « Le saviez-vous ? », « Astuce » ou « Bilan » (case 24, chiffres de l'année).
  | - touches (facultatif) : les touches du raccourci, affichées comme sur un clavier.

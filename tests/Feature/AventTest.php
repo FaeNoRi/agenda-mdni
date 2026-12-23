@@ -32,12 +32,12 @@ class AventTest extends TestCase
         Carbon::setTestNow(Carbon::parse($date . ' 10:00:00'));
     }
 
-    public function test_la_page_n_existe_qu_en_decembre(): void
+    public function test_la_page_n_existe_que_du_1er_decembre_au_9_janvier(): void
     {
         $this->le('2026-11-30');
         $this->actingAs($this->user)->get('/avent')->assertNotFound();
 
-        $this->le('2027-01-02');
+        $this->le('2027-01-10');
         $this->actingAs($this->user)->get('/avent')->assertNotFound();
 
         $this->le('2026-12-01');
@@ -284,5 +284,47 @@ class AventTest extends TestCase
         $html = $this->actingAs($this->user)->get('/dashboard')->getContent();
         $this->assertStringContainsString('id="dockAvent"', $html);
         $this->assertDoesNotMatchRegularExpression('/id="dockAvent"[^>]*data-avent-attente/', $html);
+    }
+
+    public function test_debut_janvier_on_rattrape_ses_cases_sur_l_annee_du_calendrier(): void
+    {
+        config(['avent.apercu_user_id' => null]);
+        $this->le('2026-12-05');
+        $this->actingAs($this->user)->postJson('/avent/5/ouvrir')->assertOk();
+        Evenements::create([
+            'nom_event' => 'Atelier', 'type_event' => 'Atelier', 'type_public' => 'Autres', 'desc_event' => 'x',
+            'commanditaire_event' => 'MDNI', 'nbpart' => 4, 'facture' => 'Non', 'devis' => 'Non', 'objet' => 'Non', 'auteur' => 'T',
+            'date_heure_debut' => '2026-03-14 09:00', 'date_heure_fin' => '2026-03-14 11:00',
+        ])->users()->attach($this->user->id);
+
+        foreach (['2027-01-01', '2027-01-09'] as $date) {
+            $this->le($date);
+            $html = $this->actingAs($this->user)->get('/avent')->assertOk()->getContent();
+            $this->assertStringContainsString('Décembre 2026', $html);
+            $this->assertMatchesRegularExpression('/data-jour="5" data-etat="ouvert"/', $html, 'case de décembre toujours ouverte');
+            $this->assertMatchesRegularExpression('/data-jour="24" data-etat="a-ouvrir"/', $html);
+            $this->assertStringNotContainsString('data-etat="futur"', $html);
+            $this->assertStringNotContainsString('data-etat="jour"', $html, "le 9 janvier n'est pas la case 9");
+            $this->assertDoesNotMatchRegularExpression('/class="av-case[^"]*av-aujourdhui/', $html);
+
+            $html = $this->actingAs($this->user)->get('/dashboard')->getContent();
+            $this->assertStringContainsString('id="dockAvent"', $html);
+            $this->assertDoesNotMatchRegularExpression('/id="dockAvent"[^>]*data-avent-attente/', $html);
+        }
+
+        // La case 24 affiche le bilan de 2026, pas celui de la nouvelle année.
+        $bilan = $this->actingAs($this->user)->postJson('/avent/24/ouvrir')->assertOk()->json('html');
+        $this->assertStringContainsString('2 / 24', $bilan);
+        $this->assertStringContainsString('Tes événements', $bilan);
+        $this->assertDatabaseHas('avent_ouvertures', ['user_id' => $this->user->id, 'annee' => 2026, 'jour' => 24]);
+        $this->assertSame(0, AventOuverture::where('annee', 2027)->count());
+
+        $this->le('2027-01-10');
+        $this->actingAs($this->user)->postJson('/avent/3/ouvrir')->assertNotFound();
+        $this->assertStringNotContainsString('id="dockAvent"', $this->actingAs($this->user)->get('/dashboard')->getContent());
+
+        // En décembre suivant, on repart de zéro.
+        $this->le('2027-12-05');
+        $this->assertSame([], \App\Support\Saison::joursOuverts($this->user));
     }
 }

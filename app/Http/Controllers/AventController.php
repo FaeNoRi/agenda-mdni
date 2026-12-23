@@ -10,7 +10,7 @@ use Illuminate\Http\Request;
 use Illuminate\View\View;
 
 /**
- * Calendrier de l'avent : la page (visible en décembre) et l'ouverture d'une case.
+ * Calendrier de l'avent : la page (visible du 1er décembre au 9 janvier) et l'ouverture d'une case.
  * Le contenu d'une case n'est jamais envoyé avant son jour : la page ne contient que les titres des cases déjà ouvertes.
  */
 class AventController extends Controller
@@ -43,7 +43,7 @@ class AventController extends Controller
         abort_unless(Saison::aventVisible(), 404);
 
         $user = $request->user();
-        $aujourdhui = Saison::aujourdhui();
+        $aujourdhui = Saison::jourAvent();
         $dernier = Saison::dernierJourOuvrable();
         $ouverts = Saison::joursOuverts($user);
         $contenus = config('avent.cases');
@@ -54,14 +54,14 @@ class AventController extends Controller
                 $apercu && $jour === 24 && !$ouvert => 'a-ouvrir',
                 $jour > $dernier => 'futur',
                 $ouvert => 'ouvert',
-                $jour === $aujourdhui->day => 'jour',
+                $jour === $aujourdhui => 'jour',
                 default => 'a-ouvrir',
             };
 
             return [
                 'jour' => $jour,
                 'etat' => $etat,
-                'estAujourdhui' => $jour === $aujourdhui->day,
+                'estAujourdhui' => $jour === $aujourdhui,
                 // Titre et catégorie seulement pour une case déjà ouverte (pas de divulgâchage dans le code de la page).
                 'categorie' => $ouvert ? $contenus[$jour]['categorie'] : null,
                 'titre' => $ouvert ? $contenus[$jour]['titre'] : null,
